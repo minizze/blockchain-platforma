@@ -10,7 +10,6 @@ GymPoints je aplikacija za teretanu "Samo Jako". Članovi dobivaju bodove za dol
 - **Administrator**: djelatnik recepcije kojeg određuje vlasnik ("zamjenik" vlasnika). Izdaje bodove, označava preuzimanje nagrada, sudjeluje u prijenosu vlasništva.
 - **Vlasnik**: jedan novčanik. Izdaje bodove, dodaje i uklanja administratore, određuje nagrade, cijene i zalihe.
 
-Treneri su izvan opsega.
 
 ## Odluke o tokenu
 
@@ -19,7 +18,7 @@ Treneri su izvan opsega.
 | Naziv | Jacina |
 | Oznaka | JCN |
 | Decimale | 0 |
-| Izdavanje | Vlasnik i administratori, samo pri dolasku člana u teretanu |
+| Izdavanje | Vlasnik i administratori, samo pri dolasku člana u teretanu. Nitko ne smije izdati bodove sam sebi. Bodovi se ne mogu izdati na nultu adresu ni na adresu samog ugovora. Količina u jednom izdavanju mora biti veća od 0. |
 | Dnevni limit izdavanja | Najviše 10 bodova po članu na dan |
 | Ukupna količina | Bez gornje granice. Rast ograničava samo dnevni limit po članu. Razlog: član smije skupiti više bodova nego što košta pojedina nagrada pa u jednom danu može zamijeniti više nagrada (npr. članarinu, kavu i čokoladicu). |
 | Prenosivost | Token nije prenosiv. Funkcije transfer, transferFrom i approve uvijek padaju, za sve uloge. |
@@ -33,6 +32,8 @@ Treneri su izvan opsega.
 - Dok je prijenos u tijeku, dodavanje i uklanjanje administratora je blokirano.
 - Stari vlasnik smije otkazati prijenos prije nego ga novi vlasnik prihvati.
 - Prijenos ističe nakon 7 dana ako ga novi vlasnik ne prihvati.
+- Istekao prijenos više nije "u tijeku": blokada dodavanja i uklanjanja administratora prestaje u trenutku isteka, a može se pokrenuti novi prijenos. Novi prijenos počinje bez ikakvih suglasnosti iz prethodnog prijenosa.
+- Nakon otkazivanja prijenosa novi prijenos ne može se pokrenuti 7 dana (razdoblje hlađenja). Razlog: sprječava da administrator serijskim pokretanjem prijenosa trajno blokira vlasnika. Odmah nakon otkazivanja vlasnik smije dodavati i uklanjati administratore.
 
 ## Odluke o modulu
 
@@ -44,7 +45,7 @@ Treneri su izvan opsega.
 | Zaliha | Svaka nagrada ima ograničenu količinu |
 | Besplatna mjesečna članarina | Član je smije zamijeniti najviše jednom u tekućoj kalendarskoj godini (ograničenje po članu) |
 | Potrošeni bodovi | Trajno se spaljuju |
-| Preuzimanje | Svaka kupnja dobiva jedinstveni kod. Član ga pokazuje na recepciji, a preuzimanje označava administrator. |
+| Preuzimanje | Svaka kupnja dobiva jedinstveni kod. Član ga pokazuje na recepciji, a preuzimanje označava administrator tako da unese kod kupnje i adresu člana. Preuzimanje uspijeva samo ako adresa člana odgovara članu koji je izvršio kupnju. |
 | Rok preuzimanja | 30 dana od kupnje |
 | Poništavanje | Kupnja se ne može poništiti |
 | Istek nepreuzete kupnje | Bodovi se ne vraćaju članu. Nagrada se vraća u zalihu. Za članarinu istekla kupnja i dalje se računa kao kupljena za tu kalendarsku godinu. |
@@ -55,7 +56,13 @@ Treneri su izvan opsega.
 - Tko: vlasnik ili administrator.
 - Ulaz: adresa člana, broj bodova.
 - Radi: povećava stanje člana i ukupnu količinu. Zbroj bodova izdanih članu u jednom danu ne smije prijeći 10.
-- Pada: ako pozivatelj nije vlasnik ni administrator: "Samo vlasnik ili administrator smiju izdavati bodove". Ako bi se prešao dnevni limit: "Dnevni limit od 10 bodova je dosegnut".
+- Redoslijed provjera: ovlast pozivatelja, broj bodova, adresa primatelja, samoizdavanje, dnevni limit.
+- Pada:
+  - pozivatelj nije vlasnik ni administrator: "Samo vlasnik ili administrator smiju izdavati bodove"
+  - broj bodova je 0: "Broj bodova mora biti veci od nule"
+  - adresa primatelja je nulta adresa ili adresa ugovora: "Bodove nije moguce izdati na ovu adresu"
+  - adresa primatelja jednaka je adresi pozivatelja: "Bodove nije dozvoljeno izdavati samome sebi"
+  - bio bi prijeđen dnevni limit (uključuje i izdavanje više od 10 bodova u jednom pozivu): "Dnevni limit od 10 bodova je dosegnut"
 
 **F2. Prijenos bodova (transfer, transferFrom, approve)**
 - Tko: nitko.
@@ -71,7 +78,7 @@ Treneri su izvan opsega.
 - Tko: samo vlasnik.
 - Ulaz: adresa novog administratora.
 - Radi: adresa postaje administrator.
-- Pada: ako pozivatelj nije vlasnik: "Samo vlasnik smije obaviti ovu radnju". Ako je prijenos vlasništva u tijeku: "ovu radnju nije moguce obaviti dok je prijenos vlasnistva u tijeku".
+- Pada: ako pozivatelj nije vlasnik: "Samo vlasnik smije obaviti ovu radnju". Ako je prijenos vlasništva u tijeku (neistekao i neotkazan): "ovu radnju nije moguce obaviti dok je prijenos vlasnistva u tijeku".
 
 **F5. Uklanjanje administratora**
 - Tko: samo vlasnik.
@@ -94,8 +101,8 @@ Treneri su izvan opsega.
 **F8. Pokretanje prijenosa vlasništva**
 - Tko: administrator.
 - Ulaz: adresa novog vlasnika.
-- Radi: otvara prijenos s rokom od 7 dana. Dok traje, F4 i F5 su blokirani.
-- Pada: ako je prijenos već u tijeku ili pozivatelj nije administrator (poruka nije određena, vidi Otvorena pitanja).
+- Radi: otvara prijenos s rokom od 7 dana bez ikakvih suglasnosti. Dok traje, F4 i F5 su blokirani. Može se pokrenuti i nakon isteka prethodnog prijenosa.
+- Pada: ako je prijenos već u tijeku ili pozivatelj nije administrator (poruka nije određena, vidi Otvorena pitanja). Ako od otkazivanja prethodnog prijenosa nije prošlo 7 dana: "Novi prijenos vlasnistva nije moguce pokrenuti prije isteka razdoblja hladjenja".
 
 **F9. Suglasnost administratora za prijenos**
 - Tko: svaki administrator.
@@ -108,7 +115,7 @@ Treneri su izvan opsega.
 
 **F11. Otkazivanje prijenosa vlasništva**
 - Tko: stari vlasnik, prije prihvaćanja.
-- Radi: prijenos se poništava, F4 i F5 ponovno rade.
+- Radi: prijenos se poništava, F4 i F5 ponovno rade, a bilježi se vrijeme otkazivanja od kojeg teče razdoblje hlađenja od 7 dana (F8).
 
 **F12. Zamjena bodova za nagradu**
 - Tko: član, nad vlastitim bodovima.
@@ -122,9 +129,9 @@ Treneri su izvan opsega.
 
 **F13. Označavanje preuzimanja nagrade**
 - Tko: administrator.
-- Ulaz: kod kupnje.
-- Radi: kupnja se označava kao preuzeta.
-- Pada: ako pozivatelj nije administrator: "Samo administrator smije oznaciti preuzimanje". Ako je kod istekao ili već preuzet: "Kod je istekao ili je vec preuzet".
+- Ulaz: kod kupnje i adresa člana.
+- Radi: ako adresa člana odgovara članu kupnje, kupnja se označava kao preuzeta.
+- Pada: ako pozivatelj nije administrator: "Samo administrator smije oznaciti preuzimanje". Ako je kod istekao ili već preuzet: "Kod je istekao ili je vec preuzet". Ako adresa člana ne odgovara članu kupnje: "Kod ne pripada navedenom clanu".
 
 **F14. Istek nepreuzete kupnje**
 - Kad rok od 30 dana prođe bez preuzimanja, kupnja je istekla, nagrada se vraća u zalihu, a bodovi se ne vraćaju. Za članarinu kupnja i dalje vrijedi za tu godinu. (Način pokretanja isteka vidi Otvorena pitanja.)
@@ -137,7 +144,7 @@ Treneri su izvan opsega.
 
 | Radnja | Član | Administrator | Vlasnik |
 |---|---|---|---|
-| Izdati bodove (F1) | Ne | Da | Da |
+| Izdati bodove (F1) | Ne | Da, ali ne sebi | Da, ali ne sebi |
 | Prenijeti bodove (F2) | Ne | Ne | Ne |
 | Izravno spaliti bodove (F3) | Ne | Ne | Ne |
 | Dodati ili ukloniti administratora (F4, F5) | Ne | Ne | Da |
@@ -159,6 +166,7 @@ Treneri su izvan opsega.
 - **Kupnja**: jedinstveni kod, član, nagrada, plaćena cijena, vrijeme kupnje, rok isteka (30 dana), status (kupljena, preuzeta, istekla).
 - **Članarina po godini**: po članu i kalendarskoj godini, je li besplatna članarina već kupljena.
 - **Prijenos vlasništva** (najviše jedan aktivan): predloženi novi vlasnik, vrijeme pokretanja, rok isteka (7 dana), suglasnosti administratora.
+- **Zadnje otkazivanje prijenosa**: vrijeme zadnjeg otkazivanja, za razdoblje hlađenja od 7 dana.
 
 ## Što se NE sprema na blockchain
 
@@ -227,12 +235,12 @@ Treneri su izvan opsega.
 
 **K12. Uspješno preuzimanje**
 - Zadano: kupnja ima status kupljena i rok od 30 dana nije istekao.
-- Kada: administrator unese kod kupnje.
+- Kada: administrator unese kod kupnje i adresu člana koji je izvršio kupnju.
 - Tada: kupnja ima status preuzeta.
 
 **K13. Istekao ili već preuzet kod**
 - Zadano: kupnja je istekla ili je već preuzeta.
-- Kada: administrator unese kod kupnje.
+- Kada: administrator unese kod kupnje i adresu člana kupnje.
 - Tada: transakcija pada s porukom "Kod je istekao ili je vec preuzet".
 
 **K14. Preuzimanje bez ovlasti**
@@ -280,6 +288,53 @@ Treneri su izvan opsega.
 - Kada: stari vlasnik otkaže prijenos.
 - Tada: prijenos više nije u tijeku i vlasnik može ponovno dodavati i uklanjati administratore.
 
+**K23. Razdoblje hlađenja nakon otkazivanja**
+- Zadano: vlasnik je otkazao prijenos u trenutku T.
+- Kada: administrator pokuša pokrenuti novi prijenos prije T + 7 dana.
+- Tada: transakcija pada s porukom "Novi prijenos vlasnistva nije moguce pokrenuti prije isteka razdoblja hladjenja".
+- Kada: administrator pokrene novi prijenos nakon T + 7 dana.
+- Tada: prijenos je uspješno pokrenut.
+
+**K24. Uklanjanje administratora odmah nakon otkazivanja**
+- Zadano: administrator A je pokrenuo prijenos, a vlasnik ga je otkazao.
+- Kada: vlasnik u idućoj transakciji pozove F5 za administratora A.
+- Tada: A više nije administrator, a A ne može pokrenuti novi prijenos.
+
+**K25. Samoizdavanje je zabranjeno**
+- Zadano: pozivatelj je administrator (ili vlasnik).
+- Kada: pozivatelj pokuša izdati 10 bodova na vlastitu adresu.
+- Tada: transakcija pada s porukom "Bodove nije dozvoljeno izdavati samome sebi", a stanje i ukupna količina ostaju nepromijenjeni.
+
+**K26. Izdavanje na nevaljanu adresu**
+- Zadano: pozivatelj je administrator.
+- Kada: pokuša izdati bodove na nultu adresu ili na adresu samog ugovora.
+- Tada: transakcija pada s porukom "Bodove nije moguce izdati na ovu adresu", a ukupna količina ostaje nepromijenjena.
+
+**K27. Izdavanje nula bodova**
+- Zadano: pozivatelj je administrator, a član je valjana adresa.
+- Kada: administrator pokuša izdati 0 bodova.
+- Tada: transakcija pada s porukom "Broj bodova mora biti veci od nule".
+
+**K28. Izdavanje više od limita u jednom pozivu**
+- Zadano: član nema bodova izdanih danas.
+- Kada: administrator u jednom pozivu pokuša izdati 11 bodova.
+- Tada: transakcija pada s porukom "Dnevni limit od 10 bodova je dosegnut", a stanje člana ostaje 0.
+
+**K29. Preuzimanje s pogrešnom adresom člana**
+- Zadano: kupnju s kodom X izvršio je član A, a status kupnje je kupljena i rok nije istekao.
+- Kada: administrator unese kod X i adresu člana B (B ≠ A).
+- Tada: transakcija pada s porukom "Kod ne pripada navedenom clanu", a kupnja ostaje u statusu kupljena.
+
+**K30. Istekao prijenos ne blokira upravljanje administratorima**
+- Zadano: prijenos je pokrenut prije više od 7 dana i nije prihvaćen ni otkazan.
+- Kada: vlasnik pozove F4 ili F5.
+- Tada: radnja uspijeva.
+
+**K31. Novi prijenos nakon isteka starog**
+- Zadano: prijenos je istekao, a svi administratori bili su dali suglasnost za njega.
+- Kada: administrator pokrene novi prijenos.
+- Tada: prijenos je pokrenut bez ijedne suglasnosti, a novi vlasnik ga ne može prihvatiti dok svi administratori ponovno ne daju suglasnost.
+
 ## Izvan opsega
 
 - Treneri.
@@ -300,8 +355,11 @@ Treneri su izvan opsega.
 7. Što znači "dan" i "kalendarska godina" (vremenska zona, npr. Zagreb ili UTC)?
 8. Je li tijekom prijenosa vlasništva blokirana i izmjena nagrada, ili samo dodavanje i uklanjanje administratora?
 9. Tko i kada pokreće bilježenje isteka nepreuzete kupnje (npr. automatski pri sljedećoj zamjeni, ili ručno)?
-10. Mora li član biti prethodno evidentiran prije izdavanja bodova ili se bodovi mogu izdati bilo kojoj adresi?
+10. Mora li član biti prethodno evidentiran prije izdavanja bodova ili se bodovi mogu izdati bilo kojoj adresi (osim nulte adrese, adrese ugovora i adrese pozivatelja, što je određeno u F1)?
 11. Poruka #11 upisana je točno kako ste je napisali, malim početnim slovom ("ovu radnju nije moguce obaviti dok je prijenos vlasnistva u tijeku"). Želite li je zadržati tako?
+12. Primjenjuje li se razdoblje hlađenja od 7 dana samo nakon otkazivanja (kako je sada određeno) ili i nakon isteka prijenosa?
+13. Poruke u F1 (broj bodova, adresa primatelja, samoizdavanje), F8 (razdoblje hlađenja) i F13 (kod ne pripada članu) predložene su tijekom recenzije (E2) i čekaju potvrdu točnog teksta.
+14. Preuzimanje ne bilježi koji je administrator označio kupnju niti emitira poseban događaj, pa ugovor ne može dokazati tko je i je li stvarno uručio nagradu. Ostaje otvoreno treba li to dodati.
 
 ## Sljedivost
 

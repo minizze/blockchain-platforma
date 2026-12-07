@@ -1,6 +1,7 @@
 # AI dnevnik
 
 ## T1 — Postavljanje projekta (datum)
+
 - Cilj termina:
 - Najkorisniji prompt (kopiran u cijelosti):
 - Što je AI napravio dobro:
@@ -11,6 +12,7 @@
 
 
 ## T1 — Postavljanje projekta (07.12.2026.)
+
 - Cilj termina: Postaviti okolinu i napraviti prvu transakciju i prvi ciklus sa AI, odrediti nišu: teretana i modul nagradna trgovina.
 - Najkorisniji prompt (kopiran u cijelosti): Ponašaj se kao poslovni analitičar za blockchain aplikacije. Gradim
 aplikaciju za: teretanu koja članovima dodjeljuje bodove za dolaske i omogućuje razmjenu za nagrade. Postavi mi pet pitanja, jedno po
@@ -37,4 +39,109 @@ trenerom, recepcija može dodavati bodove neograničeno (savjetovao sam mu da je
 - Gas used 21,000 
 - Gas price 1.500010998 Gwei (0.000000001500010998 ETH)
 - Naknada: gas used × gas price = 21 000 × 1,500010998 Gwei = 31 500,230958 Gwei = 0,000031500230958 ETH
+
+
+
+
+## T2 Specifikacija
+
+- Cilj termina: Razvijanje specifikacije pomocu AI agenta, on postavlja pitanja, ja odgovaram prema onome kako zelim funkcionalnosti
+- Najkorisniji prompt (kopiran u cijelosti): Ponašaj se kao poslovni analitičar za blockchain aplikacije. Gradim: aplikaciju
+    za teretanu "Samo Jako" koja članovima dodjeljuje bodove za dolaske i omogućuje
+    razmjenu za nagrade.
+    Aplikacija ima token zajednice (ERC-20) i modul: nagradna trgovina.
+    Postavljaj mi pitanja jedno po jedno (najviše 12) dok ne dobiješ odgovor na
+    svako pitanje iz popisa odluka u nastavku. Ne predlaži funkcionalnosti koje
+    nisam spomenuo; ako misliš da nešto nedostaje, pitaj me.
+
+    Odluke koje sam već donio: token ima 0 decimala; nije prenosiv među članovima;
+    troši se samo pri zamjeni za nagradu; administrator je vlasnik; vlasnik određuje
+    nagrade i cijene; bodovi se dobivaju samo dolaskom, max 10 bodova jednom dnevno
+    po članu. Treneri su izvan opsega.
+
+    Token zajednice:
+    - Naziv, oznaka, decimale: kako se token zove i ima li decimale?
+    - Izdavanje: tko smije izdati tokene i koliko najviše odjednom?
+    - Ukupna količina: postoji li gornja granica? Ako ne, zašto?
+    - Prenosivost: smiju li članovi slati tokene jedni drugima? Vrijedi li to i za
+    transferFrom?
+    - Trošenje: mogu li se tokeni potrošiti ili spaliti? Tko to pokreće?
+    - Administratori: tko dodaje i uklanja administratore? Može li administrator
+    ukloniti vlasnika?
+    - Gubitak ključa: što ako vlasnik izgubi pristup novčaniku?
+
+    Nagradna trgovina:
+    - Tko dodaje nagrade i određuje cijenu? Ima li nagrada zalihu? Što se događa s
+    potrošenim bodovima? Kako se nagrada preuzima izvan lanca? Može li se kupnja
+    poništiti?
+
+    Kad završimo, popuni docs/SPEC.md prema predlošku u toj datoteci. Kriterije
+    prihvaćanja piši isključivo u obliku Zadano / Kada / Tada, s točnom porukom
+    greške za neuspješne slučajeve. Poruke bez č, ć, ž, š, đ. Ne piši kod.
+
+    [ovdje zalijepi predložak SPEC.md s 12 naslova]
+
+- Što je AI napravio dobro: Dobro je postavio pitanja koja sam ocekivao da ce postaviti, ocekivano je pokrio pocetne slucajeve 
+cak mi je i postavio pitanje o prijenosu vlasnistva sto nisam inicijalno uracunao
+- Što je AI napravio drugačije nego što sam očekivao: Predlozio mi je da bude ogranicenje na maksimalnu kolicinu tokena JCN, 
+no objasnio sam mu da ne zelim maksimalnu kolicinu i objasnio da zelim sustav gdje clanovi mogu vise mjeseci ili godina "cuvati" 
+bodove kako bi ih poslje mogli razmjenjivati za odredene nagrade s cim se on slozio.
+- Što sam dodao u AGENTS.md: 
+    - Ne pretpostavljaj slucajeve nego me prvo pitaj.
+    - Nemoj sam donositi odluke nego cekaj moju potvrdu.
+- Provjera: Prosao sam kroz sve slucajeve i cine mi se okej
+- Commit:
+
+
+## T2 Kritika
+
+- Cilj termina: Kritika AI u drugom chatu na specijikaciju koju sam napravio.
+- Najkorisniji prompt (kopiran u cijelosti): Ti si strogi recenzent specifikacija pametnih ugovora. Pročitaj specifikaciju
+    u nastavku
+    i pronađi:
+    1. kontradikcije,
+    2. rubne slučajeve koje nijedan kriterij prihvaćanja ne pokriva,
+    3. načine na koje bi korisnik ili administrator mogao zloupotrijebiti
+    pravila,
+    4. kriterije koji nisu provjerljivi.
+    Za svaki nalaz navedi točan odjeljak i predloži konkretan kriterij
+    prihvaćanja.
+    Ne prepravljaj specifikaciju i ne hvali je.
+- Što je AI napravio dobro: Dobro je kritizirao cijelu specifikaciju, pronasao je 7 problema sa kontradikcijom, 26 rubnih slucajeva, 
+    12 zlouporaba te 14 kriterija koji nisu provjerljivi. Pronašao je da F3 upućuje na pogrešnu funkciju (F9 umjesto F12), da K18 duplicira
+    K17, te da je 3.3 (3.3 [K] Krađa nagrade: kod je nositeljski (bearer)
+    F13. Kod pokazuje član na recepciji; tko god zna kod, preuzima nagradu. Na blockchainu je kod javno vidljiv u transakciji/stanju (ako 
+    je pohranjen u čistom obliku), pa bilo tko, uključujući drugog člana ili zlonamjernog administratora, može vidjeti kodove tuđih kupnji 
+    i preuzeti ih. Administrator može označiti tuđe kupnje preuzetima, a stvarno uručenje je izvan lanca, pa postoji nepoštena radnja bez 
+    traga: administrator označi preuzeto, a nagradu zadrži (ili obrnuto, član tvrdi da nije dobio).
+    KP: Zadano: kupnja pripada članu A. Kada: administrator unese kod. Tada: zapis bilježi administratora koji je označio preuzimanje (adresa 
+    i vrijeme) i emitira događaj. Dodatno, odluka: kod se čuva kao hash, a član otkriva kod; ili preuzimanje zahtijeva i adresu člana kao ulaz.)
+    (kod kao nositeljski token vidljiv na lancu) sigurnosni propust koji sam mogao predvidjeti
+- Što je AI napravio drugačije nego što sam očekivao: Nalazi 1.2, 1.3 i 1.4 nisu prave kontradikcije. I sam AI to priznaje ("nije kontradikcija nego 
+    rupa"), pa se kategorije djelomično preklapaju s rubnim slučajevima. Dio nalaza mi je dao kao gresku dok ja smatram da je to nekakva dodatna 
+    odluka koju moram donjeti npr u kojoj vremenskoj zoni ce se racunati dani, koji ce biti redosljed poruka itd...
+- Što sam dodao u AGENTS.md:
+    ## Pravila iz recenzije specifikacije
+
+- Svaki kriterij prihvaćanja piše se u obliku Zadano / Kada / Tada s eksplicitnim
+  početnim i završnim vrijednostima (npr. totalSupply_poslije == totalSupply_prije + 10).
+- Svaka funkcija (F1–F15) mora imati barem jedan kriterij prihvaćanja; vodi se
+  tablica sljedivosti.
+- Za svaku funkciju s ulazima navesti nevaljane ulaze: nulta adresa, adresa
+  ugovora, pozivatelj = primatelj, količina 0, količina iznad limita.
+- Poruke grešaka su fiksni stringovi (konvencija velikog slova i dijakritika
+  odlučena unaprijed); redoslijed provjera uvjeta eksplicitno je naveden.
+- Svako vremensko pravilo (30 dana, 7 dana, dnevni limit, godišnja članarina)
+  ima kriterije za granice (−1s, točno, +1s) i odluku o vremenskoj zoni.
+- Pravila koja se ne mogu provjeriti na lancu (dolasci, Sybil adrese) označavaju
+  se kao organizacijska pravila ili prihvaćeni rizik, a ne kao kriteriji ugovora.
+- Svaka uloga koja može blokirati drugu (npr. prijenos vlasništva) mora imati
+  definiran put oporavka i test za njega.
+- Svaka izmjena stanja emitira događaj (OwnershipTransferStarted, PointsIssued
+  itd.) kako bi se radnje mogle revidirati izvan lanca.
+- Prije kodiranja riješiti sva "Otvorena pitanja"; kriterij koji ovisi o
+  neriješenom pitanju ne ulazi u implementaciju.
+- Provjera:
+- Commit:
+
 
