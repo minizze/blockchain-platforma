@@ -1,9 +1,18 @@
-# Naziv projekta
+# Naziv projekta:
 
-Autor: Ime Prezime
+Autor: Mario Horvat
 
-JMBAG:
+JMBAG: 0016149278
 
-Oblik: Redovan/Online
+Oblik: Online
 
 Jedna rečenica: što aplikacija radi i za koju zajednicu.
+
+
+## Okolina
+
+node -v
+v26.14.0
+
+git --version
+git version 2.56.0
