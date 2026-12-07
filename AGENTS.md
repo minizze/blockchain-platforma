@@ -1,9 +1,9 @@
 # Pravila projekta
 
 ## Projekt
-- Naziv: (upiši)
-- Zajednica: (upiši, npr. kafić "Kod Šime")
-- Opis: (jedna rečenica: što aplikacija radi i za koga)
+- Naziv: GymPoints
+- Zajednica: (Teretana "Samo Jako")
+- Opis: (Aplikacija za korisnike teretane, članovima se omogućava da sakupljaju bodove vijernosti te te bodove mogu razmjenjivati za određene pogodnosti)
 
 ## Stack (koristi točno ove verzije)
 - Frontend: Vue 3 (script setup), Pinia, Vite, u mapi frontend/

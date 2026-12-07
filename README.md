@@ -1,4 +1,4 @@
-# Naziv projekta:
+# Naziv projekta: GymPoints
 
 Autor: Mario Horvat
 
@@ -6,7 +6,7 @@ JMBAG: 0016149278
 
 Oblik: Online
 
-Jedna rečenica: što aplikacija radi i za koju zajednicu.
+Aplikacija za teretanu koja članovima dodjeljuje bodove za dolaske i omogućuje razmjenu za nagrade
 
 
 ## Okolina
