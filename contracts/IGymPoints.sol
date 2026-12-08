@@ -57,6 +57,10 @@ interface IGymPointsToken is IERC20Metadata {
     /// @param cancelledAt Trenutak otkazivanja (block.timestamp), početak razdoblja hlađenja.
     event OwnershipTransferCancelled(address indexed newOwner, uint256 cancelledAt);
 
+    /// @notice Emitira se kad vlasnik postavi adresu modula (F18).
+    /// @param moduleAddress Adresa ugovora modula nagradne trgovine.
+    event ModuleSet(address indexed moduleAddress);
+
     // ------------------------------------------------------------------
     // Izdavanje bodova
     // ------------------------------------------------------------------
@@ -97,6 +101,20 @@ interface IGymPointsToken is IERC20Metadata {
     function burn(uint256 amount) external;
 
     // ------------------------------------------------------------------
+    // Modul
+    // ------------------------------------------------------------------
+
+    /// F18. Postavlja adresu modula nagradne trgovine; moguće samo jednom.
+    /// Uloga: samo vlasnik.
+    /// SPEC: F18, K44, K45
+    function setModule(address moduleAddress) external;
+
+    /// F19. Trajno spaljuje bodove člana pri zamjeni za nagradu (poziva se iz F12).
+    /// Uloga: samo postavljeni modul.
+    /// SPEC: F19, K8, K46
+    function burnForReward(address member, uint256 amount) external;
+
+    // ------------------------------------------------------------------
     // Administracija
     // ------------------------------------------------------------------
 
@@ -116,8 +134,9 @@ interface IGymPointsToken is IERC20Metadata {
 
     /// F8. Pokreće prijenos vlasništva (rok 7 dana, prihvaćanje najranije nakon 24 sata).
     /// Administrator koji pokrene automatski je suglasan; vlasnikovo pokretanje nije suglasnost.
+    /// Novi vlasnik ne smije biti ni trenutni vlasnik ni pozivatelj.
     /// Uloga: vlasnik ili administrator.
-    /// SPEC: F8, K25, K30, K31, K33, K34, K41
+    /// SPEC: F8, K25, K30, K31, K33, K34, K41, K49
     function initiateOwnershipTransfer(address newOwner) external;
 
     /// F9. Bilježi suglasnost administratora za tekući prijenos (ponovljena ne pada).
@@ -155,13 +174,18 @@ interface IGymPointsToken is IERC20Metadata {
     /// Uloga: svi.
     /// SPEC: F15, K38
     function isMember(address account) external view returns (bool);
+
+    /// Vraća adresu postavljenog modula (0 dok nije postavljen).
+    /// Uloga: svi.
+    /// SPEC: F15, K36, K44
+    function module() external view returns (address);
 }
 
 /// @title IGymPointsModul
 /// @notice Modul nagradne trgovine: nagrade, zamjena bodova, preuzimanje i istek kupnji.
-/// @dev Izvor: docs/SPEC.md. Isti ugovor implementira IGymPointsToken i IGymPointsModul,
-///      pa zamjena (F12) spaljuje bodove interno, a ovlasti se provjeravaju interno
-///      preko owner() i isAdmin().
+/// @dev Izvor: docs/SPEC.md. Modul je poseban ugovor koji s tokenom komunicira samo
+///      kroz IGymPointsToken: ovlasti čita preko owner() i isAdmin(), a bodove spaljuje
+///      preko burnForReward() (F19). Adresa tokena predaje se konstruktoru.
 interface IGymPointsModul {
     // ------------------------------------------------------------------
     // Tipovi
@@ -198,19 +222,37 @@ interface IGymPointsModul {
     // Događaji
     // ------------------------------------------------------------------
 
-    /// @notice Emitira se kad administrator označi preuzimanje nagrade (F13).
+    /// @notice Emitira se kad vlasnik doda nagradu (F6).
+    event RewardAdded(
+        uint256 indexed rewardId,
+        string name,
+        uint256 price,
+        uint256 stock,
+        bool isMembership
+    );
+
+    /// @notice Emitira se kad vlasnik izmijeni nagradu (F7); sadrži nove vrijednosti.
+    event RewardUpdated(uint256 indexed rewardId, uint256 price, uint256 stock, bool active);
+
+    /// @notice Emitira se pri zamjeni bodova za nagradu (F12); član iz njega saznaje kod.
+    event RewardRedeemed(address indexed member, uint256 indexed code, uint256 indexed rewardId);
+
+    /// @notice Emitira se kad vlasnik ili administrator označi preuzimanje nagrade (F13).
     /// @param code Jedinstveni kod kupnje.
     /// @param member Adresa člana.
-    /// @param admin Administrator koji je označio preuzimanje.
+    /// @param admin Vlasnik ili administrator koji je označio preuzimanje.
     event PurchaseCollected(uint256 indexed code, address indexed member, address indexed admin);
+
+    /// @notice Emitira se kad vlasnik ili administrator zabilježi istek kupnje (F14).
+    event PurchaseExpired(uint256 indexed code, address indexed member, address indexed recordedBy);
 
     // ------------------------------------------------------------------
     // Upravljanje nagradama
     // ------------------------------------------------------------------
 
-    /// F6. Stvara novu aktivnu nagradu i vraća njezin identifikator.
+    /// F6. Stvara novu aktivnu nagradu i vraća njezin identifikator (redni broj od 0).
     /// Uloga: samo vlasnik (dopušteno i dok je prijenos vlasništva u tijeku).
-    /// SPEC: F6, K22, K23, K25
+    /// SPEC: F6, K22, K23, K25, K50
     function addReward(
         string calldata name,
         uint256 price,
@@ -219,15 +261,15 @@ interface IGymPointsModul {
     ) external returns (uint256 rewardId);
 
     /// F7. Mijenja nagradu: newPrice (0 = bez promjene), stockToAdd (količina koja se
-    /// dodaje zalihi, 0 = bez promjene) i deactivate (true = deaktivira nagradu).
-    /// Nova cijena vrijedi samo za buduće kupnje.
+    /// dodaje zalihi, 0 = bez promjene) i statusChange (0 = bez promjene, 1 = aktiviraj,
+    /// 2 = deaktiviraj). Nova cijena vrijedi samo za buduće kupnje. Pada ako je sve 0.
     /// Uloga: samo vlasnik (dopušteno i dok je prijenos vlasništva u tijeku).
-    /// SPEC: F7, K20, K21, K22, K23, K25
+    /// SPEC: F7, K20, K21, K22, K23, K25, K47, K48, K50
     function updateReward(
         uint256 rewardId,
         uint256 newPrice,
         uint256 stockToAdd,
-        bool deactivate
+        uint8 statusChange
     ) external;
 
     // ------------------------------------------------------------------
@@ -235,21 +277,21 @@ interface IGymPointsModul {
     // ------------------------------------------------------------------
 
     /// F12. Zamjenjuje vlastite bodove za nagradu: spaljuje cijenu, smanjuje zalihu za 1
-    /// i stvara kupnju s jedinstvenim kodom i rokom od 30 dana. Vraća kod kupnje.
+    /// i stvara kupnju s jedinstvenim kodom (od 1) i rokom od 30 dana. Vraća kod kupnje.
     /// Uloga: član (i administrator i vlasnik), samo nad vlastitim bodovima.
-    /// SPEC: F12, K8, K9, K10, K11, K12, K13, K25
+    /// SPEC: F12, K8, K9, K10, K11, K12, K13, K25, K47, K50
     function redeem(uint256 rewardId) external returns (uint256 code);
 
     /// F13. Označava kupnju kao preuzetu ako adresa člana odgovara članu kupnje i rok
     /// od 30 dana nije istekao.
-    /// Uloga: administrator (vlasnik: otvoreno pitanje O1, do odluke ne).
+    /// Uloga: vlasnik ili administrator.
     /// SPEC: F13, K14, K15, K16, K17, K21, K25, K35
     function markCollected(uint256 code, address member) external;
 
     /// F14. Bilježi istek nepreuzete kupnje: status istekla, nagrada se vraća u zalihu
     /// (neovisno o statusu nagrade), bodovi se ne vraćaju.
     /// Uloga: vlasnik ili administrator.
-    /// SPEC: F14, K18, K19, K21, K25, K35
+    /// SPEC: F14, K18, K19, K21, K25, K35, K50
     function recordExpiry(uint256 code) external;
 
     // ------------------------------------------------------------------
@@ -270,4 +312,9 @@ interface IGymPointsModul {
     /// Uloga: svi.
     /// SPEC: F15, K36
     function getPurchase(uint256 code) external view returns (Purchase memory);
+
+    /// Vraća adresu tokena s kojim modul radi.
+    /// Uloga: svi.
+    /// SPEC: F15, K36
+    function token() external view returns (IGymPointsToken);
 }

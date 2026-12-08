@@ -9,8 +9,9 @@ import {IGymPointsToken} from "./IGymPoints.sol";
 /// @title GymPoints
 /// @notice Token Jacina (JCN, 0 decimala) teretane "Samo Jako": evidencija članova,
 ///         izdavanje bodova, administratori i prijenos vlasništva uz suglasnost.
-/// @dev Izvor: docs/SPEC.md. Modul nagradne trgovine (IGymPointsModul) još nije
-///      implementiran (etapa 4). Vrijeme: "dan" = block.timestamp / 1 days (UTC).
+/// @dev Izvor: docs/SPEC.md. Modul nagradne trgovine je poseban ugovor (GymPointsModul);
+///      vlasnik ga postavlja jednom (F18), a samo on smije spaljivati bodove (F19).
+///      Vrijeme: "dan" = block.timestamp / 1 days (UTC).
 contract GymPoints is ERC20, Ownable, IGymPointsToken {
     // ------------------------------------------------------------------
     // Konstante
@@ -51,6 +52,9 @@ contract GymPoints is ERC20, Ownable, IGymPointsToken {
 
     /// Vrijeme zadnjeg otkazivanja prijenosa (0 = nikad), za razdoblje hlađenja.
     uint256 private _lastCancelledAt;
+
+    /// Adresa modula nagradne trgovine (0 dok nije postavljena), F18.
+    address private _module;
 
     // ------------------------------------------------------------------
     // Konstruktor
@@ -118,6 +122,33 @@ contract GymPoints is ERC20, Ownable, IGymPointsToken {
         revert("Bodove nije moguce izravno potrositi");
     }
 
+    // ------------------------------------------------------------------
+    // Modul
+    // ------------------------------------------------------------------
+
+    // F18 — K44, K45
+    function setModule(address moduleAddress) external override {
+        require(msg.sender == owner(), "Samo vlasnik smije obaviti ovu radnju");
+        require(
+            moduleAddress != address(0) && moduleAddress != address(this),
+            "Adresa nije valjana za ovu radnju"
+        );
+        require(_module == address(0), "Modul je vec postavljen");
+
+        _module = moduleAddress;
+        emit ModuleSet(moduleAddress);
+    }
+
+    // F19 — K8, K46
+    function burnForReward(address member, uint256 amount) external override {
+        // Ako modul nije postavljen, _module je 0x0, a msg.sender nikad nije 0x0.
+        require(msg.sender == _module, "Samo modul smije trositi bodove");
+        require(amount > 0, "Kolicina mora biti veca od nule");
+        require(balanceOf(member) >= amount, "Nedovoljno bodova za ovu nagradu");
+
+        _burn(member, amount);
+    }
+
     // F17 — K37
     function transferOwnership(address) public pure override {
         revert("Vlasnistvo se prenosi samo preko prijenosa vlasnistva");
@@ -156,7 +187,7 @@ contract GymPoints is ERC20, Ownable, IGymPointsToken {
     // Prijenos vlasništva
     // ------------------------------------------------------------------
 
-    // F8 — K25, K30, K31, K33, K34, K41
+    // F8 — K25, K30, K31, K33, K34, K41, K49
     function initiateOwnershipTransfer(address newOwner) external override {
         bool callerIsAdmin = _admins[msg.sender];
         require(
@@ -165,6 +196,7 @@ contract GymPoints is ERC20, Ownable, IGymPointsToken {
         );
         require(newOwner != address(0) && newOwner != address(this), "Adresa nije valjana za ovu radnju");
         require(newOwner != owner(), "Novi vlasnik ne moze biti trenutni vlasnik");
+        require(newOwner != msg.sender, "Novi vlasnik ne moze biti pozivatelj");
         require(!_transferInProgress(), "Prijenos vlasnistva je vec u tijeku");
         require(
             _lastCancelledAt == 0 || block.timestamp >= _lastCancelledAt + COOLDOWN,
@@ -262,6 +294,11 @@ contract GymPoints is ERC20, Ownable, IGymPointsToken {
     // F15 — K38
     function isMember(address account) external view override returns (bool) {
         return _members[account];
+    }
+
+    // F15 — K36, K44
+    function module() external view override returns (address) {
+        return _module;
     }
 
     // ------------------------------------------------------------------
