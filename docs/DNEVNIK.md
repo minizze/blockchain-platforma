@@ -146,7 +146,7 @@ bodove kako bi ih poslje mogli razmjenjivati za odredene nagrade s cim se on slo
 
 
 
-## T1 — Postavljanje projekta (datum)
+## T2 — Kriteriji v2 (08.12.2026)
 
 - Cilj termina: Ponoviti kriterij te rascistiti neka od ostalih nepoznanica koja su mi ostala
 - Najkorisniji prompt (kopiran u cijelosti): Molim te da mi ponovno napises datoketu, makni stavke koje spominju trenere, njih nisam spomenuo, makni stavke koje spominju da se clanu moze dodjeliti 1 ili 4 boda, clanu se moze dodjeliti iskljucivo 10 bodova za dolazak u teretanu i za nista vise ne dobiva bodove
@@ -154,6 +154,22 @@ bodove kako bi ih poslje mogli razmjenjivati za odredene nagrade s cim se on slo
 - Što je AI napravio drugačije nego što sam očekivao: Dodao mi je trenere i sam je izmislio da se clanovima bodovi mogu dodjeljivati npr 4 ili 6 bodova, dok sam ja izricito mislio da clan dobije 10 bodova za dolazak i nikako drugacije ne moze dobiti bodove, ne moze dobiti npr 4 boda pa kasnije u danu jos 6 bodova.
 - Što sam dodao u AGENTS.md: 
 - Provjera: Procitao SPEC.md datoteku, za sada mi se funkcije i kriteriji cine okej, vrlo vjerovatno cu kasnije jos jednom pokrenuti kriticara no samo kako bi mi rascistio moda nekakve nedoumice koje su mi jos ostale ali za sada je ovako okej
+- Commit:
+
+## T3 — Sucelje  (08.12.2026)
+
+- Cilj termina: Postaviti sucelje, poslati ga na Remix i provjeriti dali je sve proslo bez gresaka
+- Najkorisniji prompt (kopiran u cijelosti): Iz docs/SPEC.md napiši dva Solidity sučelja (interface) u datoteci contracts/I[Naziv].sol za
+pragma solidity ^0.8.24. Jedno neka bude I[Naziv]Token (token, uloge i administracija), a drugo
+I[Naziv]Modul (modul po izboru). Uključi sve funkcije i događaje iz specifikacije, s točnim
+tipovima parametara, bez implementacije. Iznad svake funkcije napiši komentar s ulogom
+koja je smije pozvati i oznakama kriterija (npr. SPEC: K1, K3).
+Ako za neku funkciju moraš nešto pretpostaviti jer nije u specifikaciji, nemoj
+pretpostavljati, nego mi postavi pitanje.
+- Što je AI napravio dobro: Dobro je generirao sucelja, prosla su mi na Remixu bez ikakvih gresaka
+- Što je AI napravio drugačije nego što sam očekivao: Nije nista dodao niti krivo napravio test prosao uspjesno
+- Što sam dodao u AGENTS.md: 
+- Provjera: Kopirao sucelje koje mi je poslao te provjerio na Remixu, compileao po Solidity 0.8.24 i sve je proslo uredno
 - Commit:
 
 
