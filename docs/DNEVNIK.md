@@ -190,3 +190,27 @@ O6 tako je razdoblje vrijedi samo nakon otkazivanja
 - Provjera:
 - Commit:
 
+
+## T3 — Token: provjera u Remixu (08.12.2026)
+
+- Compiler: Solidity 0.8.24, greške/upozorenja pri kompajliranju: bez grešaka i upozorenja
+- Environment: Remix VM, ugovor: GymPoints
+- Vlasnik (Account 1):
+- Član (Account 2):
+- Račun bez ovlasti (Account 3):
+
+| Kriterij | Što sam kliknuo | Očekivano | Dobiveno (poruka iz konzole) | Snimka |
+|---|---|---|---|---|
+| K38 (uspješan) | Account 1 pozvao registerMember (address) na Account 2| Da je Account 2 dodan na popis clanova | 0x9D7...b5E99<br>value:<br>0 wei<br>data:<br>0xfcb...35cb2<br>logs:<br>1<br>hash:<br>0xc1a...9c58 | ![K38](slike/Screenshot1%20K38%20prosao.png) |
+| K3 (neuspješan, ovlast) | Sa Accounta 3 pokusao dodati bodove | Pada: "Samo vlasnik ili administrator smiju izdavati bodove" | The transaction has been reverted to the initial state.<br>Reason provided by the contract: "Samo vlasnik ili administrator smiju izdavati bodove". | ![K3](slike/Screenshot2%20K3%20pao.png) |
+| K2 (po izboru) | Sa Accounta 1 ponovno pozvao dodjelu bodova za Account 2 | Pada: "Dnevni limit od 10 bodova je dosegnut", `balanceOf(clan)` ostaje 10 | The transaction has been reverted to the initial state.<br>Reason provided by the contract: "Dnevni limit od 10 bodova je dosegnut". | ![K2](slike/Screenshot3%20K2%20pao%20limit%20doesgnut.png) |
+
+### Nalazi (odstupanja očekivano / dobiveno)
+
+- Nema odstupanja
+
+| Kriterij | Odstupanje | Kriv je (kod / SPEC) | Što sam ispravio |
+|---|---|---|---|
+| | | | |
+
+- Commit:
