@@ -241,13 +241,15 @@ O6 tako je razdoblje vrijedi samo nakon otkazivanja
 - Najkorisniji prompt (kopiran u cijelosti): cekaj cekaj, jesmo li ovo dobro napravili, sve zadatke si izvrsio tocno?
 - Što je AI napravio dobro: Dobro je odradio sve zadatke, predlozio mi izmjene, predlozio mi kako bi mogao rijesiti ostala otvorena pitanja kako bi etapa 4 uspjesno bila zavrsena.
 - Što je AI napravio drugačije nego što sam očekivao: Ono sto me najvise iznenadilo, dovezujem se na pitanje o promptu, kada sam mu poslao dali je sve dobro napravio, provjerio je i na kraju mi je priznao da nije radio po uputama iz agents.md, 5 "sitnih" odluka je sam upisao bez prethodnog pitanja mene i moje potvrde:
-  1. Identifikator nagrade počinje od 0. Predložio sam samo da kodovi kupnje počinju od 1.
+  1. AI je sam odlučio da identifikator nagrade počinje od 0.
   2. getReward i getPurchase padaju za nepostojeću nagradu ili kod, s postojećim porukama „Nagrada ne postoji” i „Kod ne postoji”. Bez toga bi vratile prazan zapis s nulama.
   3. K46 sam proširio uspješnim slučajem: modul spali 10 bodova i stanje se smanji.
   4. Konstruktor modula ne provjerava adresu tokena, jer o tome nema odluke u SPEC-u.
   5. U .gitignore sam dodao types/ i ignition/deployments/, mape koje Hardhat sam stvara.
 Na kraju sam se slozio sa promjenama jer po dodatnom objasnjenju ima smisla da je napravio tako kako je napravio.
-- Što sam dodao u AGENTS.md: Nisam jos nista razmisljam da dodam novu liniju koja objasnjava da za svaku odluku pita mene, ali ako je preskocio i prvu uputu ne znam dali bi imalo smisla ponovno pisati isto
+Druga greska je greska u testu gdje je test za kupnju članarine 1. siječnja pao je iako je ugovor bio ispravan. Pomoćna funkcija koristila je staticCall, koji se izvršava s vremenom zadnjeg bloka (31. prosinca). Ispravljeno je čitanjem koda kupnje iz događaja RewardRedeemed.
+Treca greska je greske u SPECU, u etapi 3 AI je opisao token i modul kao jedan ugovor, a upute za etapu 4 traže poseban modul, morao sam ga prepraviti i reci mu da cemo raditi poseban modul.
+- Što sam dodao u AGENTS.md: Nisam jos nista razmisljam da dodam novu liniju koja objasnjava da za svaku odluku pita mene, ali ako je preskocio i prvu uputu ne znam dali bi imalo smisla ponovno pisati isto.
 - Provjera: Provjerio testove u terminalu pomocu naredbe npx hardhat test, svi testovi uspjesno prolaze.
 - Commit:
 
