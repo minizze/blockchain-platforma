@@ -173,3 +173,20 @@ pretpostavljati, nego mi postavi pitanje.
 - Commit:
 
 
+
+
+## T3 — Sucelje  (08.12.2026)
+
+- Cilj termina: Procesljati jos jednom sucelje kako bi mogao nastaviti na iduce zadatke za token. Poceti zadatke za token i ispraviti greske
+- Najkorisniji prompt (kopiran u cijelosti): Odgovori na pitanja: 
+O1 staviti cemo da i vlasnik smije pokrenuti prijenos
+O2 moze racunamo ga da je automatski suglasan
+O3 postaje administrator
+O5 clan mora biti prethodno evidentiran
+O6 tako je razdoblje vrijedi samo nakon otkazivanja
+- Što je AI napravio dobro: Ispravio je neke greske koje je prethodno predvidio, dao mi do znanja da ima jos nekih otvorenih pitanja koja ce biti rijesena u etapi 4.
+- Što je AI napravio drugačije nego što sam očekivao: Dodao mi je neke stvari koje nisam zelio, npr kada sam mu u odgovorima dao da se clan prvo mora evidentirati da je aktivan clan teretane, dodao je stavku da clan to moze sam uciniti, ispravio sam ga i rekao da jedino admin ili vlasnik smiju clana evidentirati kao clana teretane
+- Što sam dodao u AGENTS.md: 
+- Provjera:
+- Commit:
+
