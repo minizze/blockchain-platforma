@@ -145,3 +145,15 @@ bodove kako bi ih poslje mogli razmjenjivati za odredene nagrade s cim se on slo
 - Commit:
 
 
+
+## T1 — Postavljanje projekta (datum)
+
+- Cilj termina: Ponoviti kriterij te rascistiti neka od ostalih nepoznanica koja su mi ostala
+- Najkorisniji prompt (kopiran u cijelosti): Molim te da mi ponovno napises datoketu, makni stavke koje spominju trenere, njih nisam spomenuo, makni stavke koje spominju da se clanu moze dodjeliti 1 ili 4 boda, clanu se moze dodjeliti iskljucivo 10 bodova za dolazak u teretanu i za nista vise ne dobiva bodove
+- Što je AI napravio dobro: Napravio je dobro kritiku, postupao uglavnom po uputama koje sam mu zadao
+- Što je AI napravio drugačije nego što sam očekivao: Dodao mi je trenere i sam je izmislio da se clanovima bodovi mogu dodjeljivati npr 4 ili 6 bodova, dok sam ja izricito mislio da clan dobije 10 bodova za dolazak i nikako drugacije ne moze dobiti bodove, ne moze dobiti npr 4 boda pa kasnije u danu jos 6 bodova.
+- Što sam dodao u AGENTS.md: 
+- Provjera: Procitao SPEC.md datoteku, za sada mi se funkcije i kriteriji cine okej, vrlo vjerovatno cu kasnije jos jednom pokrenuti kriticara no samo kako bi mi rascistio moda nekakve nedoumice koje su mi jos ostale ali za sada je ovako okej
+- Commit:
+
+
