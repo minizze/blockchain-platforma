@@ -19,9 +19,22 @@ interface IGymPointsToken is IERC20Metadata {
     /// @param day Dan izdavanja: block.timestamp / 1 days (UTC).
     event PointsIssued(address indexed issuer, address indexed member, uint256 day);
 
+    /// @notice Emitira se kad vlasnik ili administrator evidentira člana (F16).
+    /// @param member Adresa evidentiranog člana.
+    /// @param registeredBy Vlasnik ili administrator koji je evidentirao člana.
+    event MemberRegistered(address indexed member, address indexed registeredBy);
+
+    /// @notice Emitira se kad adresa postane administrator (F4, ili stari vlasnik u F10).
+    /// @param admin Novi administrator.
+    event AdminAdded(address indexed admin);
+
+    /// @notice Emitira se kad adresa prestane biti administrator (F5, ili novi vlasnik u F10).
+    /// @param admin Uklonjeni administrator.
+    event AdminRemoved(address indexed admin);
+
     /// @notice Emitira se pri pokretanju prijenosa vlasništva (F8).
     /// @param newOwner Predloženi novi vlasnik.
-    /// @param initiator Administrator koji je pokrenuo prijenos.
+    /// @param initiator Vlasnik ili administrator koji je pokrenuo prijenos.
     /// @param initiatedAt Trenutak pokretanja (block.timestamp).
     event OwnershipTransferInitiated(
         address indexed newOwner,
@@ -29,7 +42,8 @@ interface IGymPointsToken is IERC20Metadata {
         uint256 initiatedAt
     );
 
-    /// @notice Emitira se kad administrator da suglasnost za prijenos (F9).
+    /// @notice Emitira se kad administrator da suglasnost za prijenos (F9, ili
+    ///         automatski kad administrator pokrene prijenos u F8).
     /// @param admin Administrator koji je dao suglasnost.
     event OwnershipTransferApproved(address indexed admin);
 
@@ -38,14 +52,25 @@ interface IGymPointsToken is IERC20Metadata {
     /// @param newOwner Novi vlasnik.
     event OwnershipTransferAccepted(address indexed previousOwner, address indexed newOwner);
 
+    /// @notice Emitira se kad vlasnik otkaže prijenos vlasništva (F11).
+    /// @param newOwner Predloženi novi vlasnik otkazanog prijenosa.
+    /// @param cancelledAt Trenutak otkazivanja (block.timestamp), početak razdoblja hlađenja.
+    event OwnershipTransferCancelled(address indexed newOwner, uint256 cancelledAt);
+
     // ------------------------------------------------------------------
     // Izdavanje bodova
     // ------------------------------------------------------------------
 
     /// F1. Izdaje točno 10 bodova članu za dolazak u teretanu (najviše jednom dnevno po članu).
-    /// Uloga: vlasnik ili administrator (ne smije izdati sebi).
-    /// SPEC: F1, K1, K2, K3, K6, K7
+    /// Uloga: vlasnik ili administrator (ne smije izdati sebi); član mora biti evidentiran.
+    /// SPEC: F1, K1, K2, K3, K6, K7, K40
     function issuePoints(address member) external;
+
+    /// F16. Evidentira adresu kao člana (smije i vlasnik ili administrator, ali ne sam pozivatelj).
+    /// Evidencija se ne može poništiti.
+    /// Uloga: vlasnik ili administrator.
+    /// SPEC: F16, K38, K39
+    function registerMember(address member) external;
 
     // ------------------------------------------------------------------
     // Zabranjene funkcije (uvijek padaju)
@@ -77,12 +102,12 @@ interface IGymPointsToken is IERC20Metadata {
 
     /// F4. Dodaje administratora (ne dok je prijenos vlasništva u tijeku).
     /// Uloga: samo vlasnik.
-    /// SPEC: F4, K22, K23, K24
+    /// SPEC: F4, K22, K23, K24, K43
     function addAdmin(address admin) external;
 
     /// F5. Uklanja administratora (ne dok je prijenos vlasništva u tijeku).
     /// Uloga: samo vlasnik.
-    /// SPEC: F5, K22, K23, K24, K31, K32
+    /// SPEC: F5, K22, K23, K24, K31, K32, K43
     function removeAdmin(address admin) external;
 
     // ------------------------------------------------------------------
@@ -90,8 +115,9 @@ interface IGymPointsToken is IERC20Metadata {
     // ------------------------------------------------------------------
 
     /// F8. Pokreće prijenos vlasništva (rok 7 dana, prihvaćanje najranije nakon 24 sata).
-    /// Uloga: administrator (vlasnik: otvoreno pitanje O1, do odluke ne).
-    /// SPEC: F8, K25, K30, K31, K33, K34
+    /// Administrator koji pokrene automatski je suglasan; vlasnikovo pokretanje nije suglasnost.
+    /// Uloga: vlasnik ili administrator.
+    /// SPEC: F8, K25, K30, K31, K33, K34, K41
     function initiateOwnershipTransfer(address newOwner) external;
 
     /// F9. Bilježi suglasnost administratora za tekući prijenos (ponovljena ne pada).
@@ -100,14 +126,15 @@ interface IGymPointsToken is IERC20Metadata {
     function approveOwnershipTransfer() external;
 
     /// F10. Prihvaća prijenos vlasništva (najranije 24 sata nakon pokretanja, prije isteka
-    /// roka od 7 dana, uz suglasnost većine administratora).
+    /// roka od 7 dana, uz suglasnost većine administratora ili bez nje ako ih nema).
+    /// Stari vlasnik postaje administrator.
     /// Uloga: samo imenovani novi vlasnik.
-    /// SPEC: F10, K26, K27, K28, K35
+    /// SPEC: F10, K26, K27, K28, K35, K42
     function acceptOwnershipTransfer() external;
 
     /// F11. Otkazuje prijenos vlasništva i pokreće razdoblje hlađenja od 7 dana.
     /// Uloga: samo vlasnik (prije prihvaćanja).
-    /// SPEC: F11, K29, K30, K31, K34, K35
+    /// SPEC: F11, K29, K30, K31, K34, K35, K43
     function cancelOwnershipTransfer() external;
 
     // ------------------------------------------------------------------
@@ -123,6 +150,11 @@ interface IGymPointsToken is IERC20Metadata {
     /// Uloga: svi.
     /// SPEC: F15, K36
     function isAdmin(address account) external view returns (bool);
+
+    /// Vraća je li adresa evidentirani član.
+    /// Uloga: svi.
+    /// SPEC: F15, K38
+    function isMember(address account) external view returns (bool);
 }
 
 /// @title IGymPointsModul
