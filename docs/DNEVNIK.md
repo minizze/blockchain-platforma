@@ -29,6 +29,10 @@ trenerom, recepcija može dodavati bodove neograničeno (savjetovao sam mu da je
 - Što sam dodao u AGENTS.md: Trenutno sam u AGENTS.md dodao samo naziv projekta i opis
 - Provjera: Provjerio sam na sepolia.etherscan.io transakciju koju sam poslao i sve je uredno prošlo
 - Commit: E1: dnevnik i prvi ciklus
+- „Odbijeni prijedlozi AI-ja”:
+    1. Treneri imaju uvid u bodove: odbijeno jer mi treneri ne trebaju sada, ako se kasnije odlucim ih ubaciti dodati cu ih
+    2. Recepcija dodaje bodove neograničeno: odbijeno, recepcija moze dodati samo 10 bodova clanu po danu
+    3. Clan moze kupiti samo jednu nagradu: odbijeno, clan moze kupiti koliko god nagrada zeli ako ima dovoljno bodova
 
 ### Prva transakcija
 - Moja adresa 0xBEA3D5a7a97C943ad033C3154A10bf5f8Bae710E
@@ -144,6 +148,22 @@ bodove kako bi ih poslje mogli razmjenjivati za odredene nagrade s cim se on slo
 - Provjera:
 - Commit:
 
+### Obrada nalaza AI kritičara
+
+<!-- Obrazlozenje popuni sam, svojim rijecima: zasto si prihvatio ili odbio
+     i sto si promijenio u SPEC-u (koji F ili K). -->
+
+| # | Nalaz (odjeljak SPEC-a) | Odluka | Obrazloženje |
+|---|---|---|---|
+| 1 | F3 upućuje na pogrešnu funkciju (F9 umjesto F12 za zamjenu za nagradu) | Prihvaćeno | U prvoj verziji F3 funkcija je govorila kako se bodovi spaljuju samo unutar zamjene za nagradu, a F9 je suglasnost administratora za prijenos, trebalo je biti F12 koja je prava funkcija. |
+| 2 | K18 duplicira K17 (stara numeracija kriterija) | Prihvaćeno | Duplicirani kriterij kojeg sam prihvatio jer Admin nije vlasnik pa nije potrebno 2 puta provjeravati. K17 i K18 su spojeni u sadasnji K22|
+| 3 | F13: kod kupnje je nositeljski i vidljiv na lancu, pa nagradu može preuzeti bilo tko tko zna kod | Prihvaćeno | Prihvaceno radi dodatne zastite, kako je sve na blockchainu javno dodana je dodatna provjera kako netko nebi zlouporabio kod kupnje koji je clan dobio. F13 sada traži i adresu člana, novi kriterij K17 („Kod ne pripada navedenom clanu”) i događaj PurchaseCollected, koji bilježi koji je administrator označio preuzimanje. |
+| 4 | Odluke o tokenu / F1: nije određeno što je "dan" ni u kojoj vremenskoj zoni se računa dnevni limit i kalendarska godina | Prihvaćeno | Rijeseno tako da sam odredio da se racuna na kalendarski dan, ako je clan kupio besplatnu clanarinu 31.12. moze ju ponovno kupiti 1.1. jer je to iduca godina, a sto se tice bodova, mooze doci u teretanu u 22 sata u petak te onda u 6 ujutro u subotu i dobit ce bodove za oba dana bez obzira sto nije proslo 24 sata od posljednjeg dolaska |
+| 5 | Funkcije: nisu određene točne poruke grešaka i redoslijed provjera (npr. F4, F8, F9) | Prihvaćeno | Prihvaceno, popravio poruke i dodao one koje nisu imale nista. Funkcije sada imaju i redosljed provjera |
+| 6 | F1: administrator ili vlasnik može izdati bodove sam sebi | Prihvaćeno | Prihvaceno iz razloga sto admin niti vlasnik ne smiju sami sebi izdavati bodove, nego to radi iskljucivo radnik na recepciji u trenutku kada su oni dosli trenirati, ako su na recepciji ne mogu u isto vrijeme i trenirati pa iz toga proizlazi i novo ogranicenje i poruka da se bodovi ne mogu izdati sami sebi |
+| 7 | Gubitak ključa: suglasnost svih administratora znači da jedan administrator može trajno blokirati prijenos vlasništva | Prihvaćeno | Prihvaceno, da se nebi dogodilo da jedan admin blokira vlasnika za prijenos vlasnistva, od sada je potrebna vecina admina |
+| 9 | F1: ograničiti broj članova kojima jedan administrator smije izdati bodove u jednom danu | Odbijeno | Odbijeno, prihvacam rizik da admin moze izdavati nasumicno bodove kome zeli ali ici cemo sa pretpostavkom da se bodovi izdaju iskljucivo kada clan dode na recepciju da se prijavi da je dosao u teretanu |
+
 
 
 ## T2 — Kriteriji v2 (08.12.2026)
@@ -195,9 +215,9 @@ O6 tako je razdoblje vrijedi samo nakon otkazivanja
 
 - Compiler: Solidity 0.8.24, greške/upozorenja pri kompajliranju: bez grešaka i upozorenja
 - Environment: Remix VM, ugovor: GymPoints
-- Vlasnik (Account 1):
-- Član (Account 2):
-- Račun bez ovlasti (Account 3):
+- Vlasnik: Account 1
+- Član: Account 2
+- Račun bez ovlasti: Account 3
 
 | Kriterij | Što sam kliknuo | Očekivano | Dobiveno (poruka iz konzole) | Snimka |
 |---|---|---|---|---|
