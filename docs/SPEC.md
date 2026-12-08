@@ -536,6 +536,14 @@ Za F4, F5, F6, F7, F11, F12 i F14 nema posebnih događaja.
 - Kada: vlasnik pozove F11.
 - Tada: pada s porukom "Nema prijenosa u tijeku", a vrijeme zadnjeg otkazivanja ostaje nepromijenjeno (razdoblje hlađenja se ne pokreće).
 
+**K36. Čitanje podataka (F15)**
+- Zadano: ugovor je upravo objavljen s adrese V.
+- Kada: bilo tko pozove name, symbol, decimals, totalSupply, owner, isAdmin(V) i rewardCount.
+- Tada: name == "Jacina", symbol == "JCN", decimals == 0, totalSupply == 0, owner == V, isAdmin(V) == false, rewardCount == 0.
+- Zadano: vlasnik je dodao nagradu "Kava" s cijenom 20, zalihom 5 i isMembership false, a addReward je vratio identifikator R; član ima 30 bodova i zamijenio ih je za tu nagradu, a kupnja je dobila kod C.
+- Kada: bilo tko pozove rewardCount, getReward(R) i getPurchase(C).
+- Tada: rewardCount == 1; getReward(R) vraća naziv "Kava", cijenu 20, zalihu 4, active true i isMembership false; getPurchase(C) vraća člana, rewardId R, pricePaid 20, expiresAt == purchasedAt + 30 dana i status Bought.
+
 ## Izvan opsega
 
 - Prijenos bodova među članovima.
@@ -573,7 +581,26 @@ Za F4, F5, F6, F7, F11, F12 i F14 nema posebnih događaja.
 - F12: vraća kod kupnje.
 - O4 riješeno (UTC). Dodana otvorena pitanja O10 i O11.
 - Izvan opsega: dopušteni standardni ERC-20 čitači, `owner()` i `isAdmin()`; izričito isključen događaj za F12.
+- Dodan K36 (čitanje podataka, F15, uključujući naziv, oznaku i decimale tokena) i popunjena tablica sljedivosti.
 
 ## Sljedivost
 
-(popunjava se u etapi 3)
+Izvor: komentari `SPEC:` u `contracts/IGymPoints.sol`. Svaki kriterij K1–K36 pojavljuje se barem jednom, a svaka funkcija F1–F15 ima barem jedan kriterij.
+
+| Funkcija | Kriteriji |
+|---|---|
+| F1 `issuePoints` | K1, K2, K3, K6, K7 |
+| F2 `transfer`, `transferFrom`, `approve` | K4 |
+| F3 `burn` | K5 |
+| F4 `addAdmin` | K22, K23, K24 |
+| F5 `removeAdmin` | K22, K23, K24, K31, K32 |
+| F6 `addReward` | K22, K23, K25 |
+| F7 `updateReward` | K20, K21, K22, K23, K25 |
+| F8 `initiateOwnershipTransfer` | K25, K30, K31, K33, K34 |
+| F9 `approveOwnershipTransfer` | K26, K33, K34 |
+| F10 `acceptOwnershipTransfer` | K26, K27, K28, K35 |
+| F11 `cancelOwnershipTransfer` | K29, K30, K31, K34, K35 |
+| F12 `redeem` | K8, K9, K10, K11, K12, K13, K25 |
+| F13 `markCollected` | K14, K15, K16, K17, K21, K25, K35 |
+| F14 `recordExpiry` | K18, K19, K21, K25, K35 |
+| F15 `owner`, `isAdmin`, `getReward`, `rewardCount`, `getPurchase` (te ERC-20 čitači) | K36 |
