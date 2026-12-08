@@ -80,7 +80,8 @@ Svaki rok istječe kada je trenutak veći ili jednak početku + trajanje roka. V
 
 **F3. Izravno spaljivanje bodova**
 - Tko: nitko izvana.
-- Radi: ništa, uvijek pada. Bodovi se spaljuju samo unutar zamjene za nagradu (F12).
+- Ulaz: količina bodova; potpis je `burn(uint256 amount)`.
+- Radi: ništa, uvijek pada, za bilo koju vrijednost ulaza. Bodovi se spaljuju samo unutar zamjene za nagradu (F12).
 - Pada: uvijek, s porukom "Bodove nije moguce izravno potrositi".
 
 **F4. Dodavanje administratora**
@@ -115,13 +116,12 @@ Svaki rok istječe kada je trenutak veći ili jednak početku + trajanje roka. V
 
 **F7. Izmjena nagrade**
 - Tko: samo vlasnik.
-- Ulaz: nagrada, nova cijena i/ili količina koja se dodaje zalihi i/ili deaktivacija.
-- Radi: nova cijena vrijedi samo za buduće kupnje. Zaliha se smije samo povećati. Deaktivirana nagrada ne može se kupiti, a postojeće kupnje ostaju preuzimljive.
-- Redoslijed provjera: ovlast, postojanje nagrade, cijena.
+- Ulaz: nagrada, nova cijena, količina koja se dodaje zalihi i oznaka deaktivacije. Sva tri ulaza uvijek se šalju; vrijednost 0 za cijenu, 0 za količinu i `false` za deaktivaciju znače "bez promjene".
+- Radi: ako je nova cijena veća od 0, postavlja se kao cijena nagrade i vrijedi samo za buduće kupnje (cijena 0 znači da se cijena ne mijenja). Ako je količina veća od 0, dodaje se zalihi (zaliha se smije samo povećati). Ako je deaktivacija `true`, nagrada se deaktivira. Deaktivirana nagrada ne može se kupiti, a postojeće kupnje ostaju preuzimljive.
+- Redoslijed provjera: ovlast, postojanje nagrade.
 - Pada:
   - pozivatelj nije vlasnik: "Samo vlasnik smije obaviti ovu radnju"
   - nagrada ne postoji: "Nagrada ne postoji"
-  - nova cijena je 0: "Cijena mora biti veca od nule"
 
 **F8. Pokretanje prijenosa vlasništva**
 - Tko: administrator (vlasnik: vidi Otvorena pitanja).
@@ -163,7 +163,7 @@ Svaki rok istječe kada je trenutak veći ili jednak početku + trajanje roka. V
 **F12. Zamjena bodova za nagradu**
 - Tko: član, nad vlastitim bodovima.
 - Ulaz: nagrada.
-- Radi: provjerava uvjete, trajno spaljuje cijenu nagrade iz stanja člana, smanjuje zalihu za 1 i stvara kupnju s jedinstvenim kodom i rokom od 30 dana. Za besplatnu članarinu bilježi kupnju za tekuću kalendarsku godinu.
+- Radi: provjerava uvjete, trajno spaljuje cijenu nagrade iz stanja člana, smanjuje zalihu za 1 i stvara kupnju s jedinstvenim kodom i rokom od 30 dana. Za besplatnu članarinu bilježi kupnju za tekuću kalendarsku godinu. Vraća kod kupnje.
 - Redoslijed provjera: postojanje nagrade, dostupnost, zaliha, godišnje ograničenje članarine, dovoljno bodova.
 - Pada:
   - nagrada ne postoji: "Nagrada ne postoji"
@@ -226,6 +226,54 @@ Svaki rok istječe kada je trenutak veći ili jednak početku + trajanje roka. V
 - **Prijenos vlasništva** (najviše jedan aktivan): predloženi novi vlasnik, vrijeme pokretanja, najraniji trenutak prihvaćanja (pokretanje + 24 sata), rok isteka (pokretanje + 7 dana), suglasnosti administratora.
 - **Zadnje otkazivanje prijenosa**: vrijeme zadnjeg otkazivanja, za razdoblje hlađenja od 7 dana.
 - **Događaji**: izdavanje bodova (F1), pokretanje prijenosa (F8), suglasnost (F9), prihvaćanje prijenosa (F10), označavanje preuzimanja (F13).
+
+## Sučelje ugovora
+
+Jedan ugovor implementira oba sučelja u `contracts/IGymPoints.sol`: `IGymPointsToken` (token, uloge, administracija, prijenos vlasništva) i `IGymPointsModul` (nagradna trgovina). Zamjena za nagradu (F12) spaljuje bodove interno, pa u sučelju nema funkcije za spaljivanje koju bi modul pozivao izvana. Ovlasti se provjeravaju interno preko `owner()` i `isAdmin()`.
+
+`IGymPointsToken` nasljeđuje OpenZeppelinov `IERC20Metadata`, pa standardni događaji `Transfer` (pri izdavanju i spaljivanju) i `Approval` postoje po standardu ERC-20.
+
+### Imena i potpisi funkcija
+
+| Funkcija | Sučelje | Potpis |
+|---|---|---|
+| F1 | Token | `issuePoints(address member)` |
+| F2 | Token | `transfer(address to, uint256 value) returns (bool)`, `transferFrom(address from, address to, uint256 value) returns (bool)`, `approve(address spender, uint256 value) returns (bool)` |
+| F3 | Token | `burn(uint256 amount)` |
+| F4 | Token | `addAdmin(address admin)` |
+| F5 | Token | `removeAdmin(address admin)` |
+| F6 | Modul | `addReward(string name, uint256 price, uint256 initialStock, bool isMembership) returns (uint256 rewardId)` |
+| F7 | Modul | `updateReward(uint256 rewardId, uint256 newPrice, uint256 stockToAdd, bool deactivate)` |
+| F8 | Token | `initiateOwnershipTransfer(address newOwner)` |
+| F9 | Token | `approveOwnershipTransfer()` |
+| F10 | Token | `acceptOwnershipTransfer()` |
+| F11 | Token | `cancelOwnershipTransfer()` |
+| F12 | Modul | `redeem(uint256 rewardId) returns (uint256 code)` |
+| F13 | Modul | `markCollected(uint256 code, address member)` |
+| F14 | Modul | `recordExpiry(uint256 code)` |
+| F15 | Token | `owner()`, `isAdmin(address account)`, te ERC-20: `balanceOf`, `totalSupply` |
+| F15 | Modul | `getReward(uint256 rewardId)`, `rewardCount()`, `getPurchase(uint256 code)` |
+
+### Tipovi
+
+- Identifikator nagrade je `uint256`, kod kupnje je `uint256`.
+- `Reward { string name; uint256 price; uint256 stock; bool active; bool isMembership; }`
+- `Purchase { address member; uint256 rewardId; uint256 pricePaid; uint256 purchasedAt; uint256 expiresAt; PurchaseStatus status; }`
+- `PurchaseStatus { Bought, Collected, Expired }` (kupljena, preuzeta, istekla)
+
+### Događaji
+
+Samo oni iz specifikacije (F1, F8, F9, F10, F13), uz standardne ERC-20 događaje:
+
+| Događaj | Parametri |
+|---|---|
+| `PointsIssued` (F1) | `address indexed issuer`, `address indexed member`, `uint256 day` (UTC, `block.timestamp / 1 days`) |
+| `OwnershipTransferInitiated` (F8) | `address indexed newOwner`, `address indexed initiator`, `uint256 initiatedAt` |
+| `OwnershipTransferApproved` (F9) | `address indexed admin` |
+| `OwnershipTransferAccepted` (F10) | `address indexed previousOwner`, `address indexed newOwner` |
+| `PurchaseCollected` (F13) | `uint256 indexed code`, `address indexed member`, `address indexed admin` |
+
+Za F4, F5, F6, F7, F11, F12 i F14 nema posebnih događaja.
 
 ## Što se NE sprema na blockchain
 
@@ -391,8 +439,10 @@ Svaki rok istječe kada je trenutak veći ili jednak početku + trajanje roka. V
 **K25. Nevaljani ulazi (F6, F7, F8, F12, F13, F14)**
 - Kada: vlasnik pozove F6 s praznim nazivom.
 - Tada: pada s porukom "Naziv nagrade ne smije biti prazan".
-- Kada: vlasnik pozove F6 ili F7 s cijenom 0.
+- Kada: vlasnik pozove F6 s cijenom 0.
 - Tada: pada s porukom "Cijena mora biti veca od nule".
+- Kada: vlasnik pozove F7 s novom cijenom 0.
+- Tada: poziv ne pada, a cijena nagrade ostaje nepromijenjena (0 znači "bez promjene cijene").
 - Kada: vlasnik pozove F6 s početnom zalihom 0.
 - Tada: pada s porukom "Pocetna zaliha mora biti veca od nule".
 - Kada: vlasnik pozove F7 ili član pozove F12 s identifikatorom nagrade koji ne postoji.
@@ -496,7 +546,8 @@ Svaki rok istječe kada je trenutak veći ili jednak početku + trajanje roka. V
 - Provjera dolaska člana na lancu (dolasci se evidentiraju izvan lanca; ugovor ne može provjeriti da je član stvarno došao).
 - Ograničenje broja članova kojima jedan administrator smije izdati bodove u jednom danu (odbijeno u recenziji kao proizvoljno; nadzor ide preko događaja iz F1).
 - Sprječavanje da jedna osoba koristi više adresa (ugovor razlikuje samo adrese).
-- Dodatne funkcije tokena osim onih navedenih u ovoj specifikaciji.
+- Dodatne funkcije tokena osim onih navedenih u ovoj specifikaciji. Iznimka su standardne funkcije ERC-20 (`name`, `symbol`, `decimals`, `totalSupply`, `balanceOf`, `allowance`) te čitači `owner()` i `isAdmin(address)`, opisani u odjeljku "Sučelje ugovora".
+- Poseban događaj za zamjenu bodova za nagradu (F12). Za sada se kod kupnje vraća samo kao povratna vrijednost funkcije, koja se izvan lanca ne vidi u transakciji.
 - Bilo koje funkcionalnosti koje nisu navedene u ovoj specifikaciji.
 
 ## Otvorena pitanja
@@ -504,12 +555,24 @@ Svaki rok istječe kada je trenutak veći ili jednak početku + trajanje roka. V
 1. **(O1)** Smije li vlasnik pokrenuti prijenos vlasništva (F8) i označavati preuzimanje (F13)? Odlučeno je samo za administratora; do odluke vrijedi "ne".
 2. **(O2)** Računa li se administrator koji je pokrenuo prijenos automatski kao suglasan?
 3. **(O3)** Postaje li stari vlasnik nakon prijenosa administrator ili gubi sve uloge?
-4. **(O4)** Što znači "dan" i "kalendarska godina" (vremenska zona, npr. Zagreb ili UTC)?
+4. **(O4)** ~~Što znači "dan" i "kalendarska godina" (vremenska zona, npr. Zagreb ili UTC)?~~ **Riješeno:** UTC. Dan je `block.timestamp / 1 days`, a kalendarska godina računa se po UTC-u.
 5. **(O5)** Mora li član biti prethodno evidentiran prije izdavanja bodova ili se bodovi mogu izdati bilo kojoj adresi (osim nulte adrese, adrese ugovora i adrese pozivatelja, što je određeno u F1)?
 6. **(O6)** Primjenjuje li se razdoblje hlađenja od 7 dana samo nakon otkazivanja (kako je sada određeno) ili i nakon isteka prijenosa?
 7. **(O7)** Ako nema nijednog administratora, nitko ne može pokrenuti prijenos (F8) pa nema oporavka od gubitka ključa. Prihvaća li se taj rizik ili vlasnik smije pokrenuti prijenos kad nema administratora (vezano uz O1)?
 8. **(O8)** Ukradeni ključ vlasnika: napadač s vlasničkim ključem može otkazati svaki prijenos, a razdoblje hlađenja od 7 dana tada djeluje u njegovu korist. Treba li hlađenje moći preskočiti suglasnošću većine administratora ili ostaje izvan opsega?
 9. **(O9)** Može li se deaktivirana nagrada ponovno aktivirati?
+10. **(O10)** Što radi F7 kada su sva tri ulaza "bez promjene" (cijena 0, količina 0, deaktivacija `false`): pada ili ne radi ništa? Do odluke nije određeno.
+11. **(O11)** Treba li dodati događaj za zamjenu bodova za nagradu (npr. `RewardRedeemed(member, code, rewardId)`) kako bi član izvan lanca mogao saznati kod kupnje? Za sada ne.
+
+## Izmjene u odnosu na prethodnu verziju
+
+- Dodan odjeljak "Sučelje ugovora": imena i potpisi funkcija, tipovi, parametri događaja, nasljeđivanje `IERC20Metadata`, jedan ugovor za token i modul.
+- F3: određen potpis `burn(uint256 amount)`.
+- F7: ulaz je uvijek cijena, količina i oznaka deaktivacije, a 0 / 0 / `false` znači "bez promjene". Uklonjena je provjera "nova cijena je 0" i poruka "Cijena mora biti veca od nule" za F7.
+- K25: cijena 0 pada samo za F6; za F7 ne pada i znači "bez promjene cijene".
+- F12: vraća kod kupnje.
+- O4 riješeno (UTC). Dodana otvorena pitanja O10 i O11.
+- Izvan opsega: dopušteni standardni ERC-20 čitači, `owner()` i `isAdmin()`; izričito isključen događaj za F12.
 
 ## Sljedivost
 
