@@ -15,7 +15,7 @@
 | E2 — Specifikacija | [T2 — Specifikacija](#t2-spec) · [T2 — Kritika](#t2-kritika) · [T2 — Kriteriji v2](#t2-kriteriji) |
 | E3 — Sučelje i token | [T3 — Sučelje](#t3-sucelje) · [T3 — Token: odgovori na otvorena pitanja](#t3-token) · [T3 — Token: provjera u Remixu](#t3-remix) |
 | E4 — Modul i testovi | [T4 — Modul i testovi](#t4) · [Greška AI-ja 1](#t4-greska-1) · [Greška AI-ja 2](#t4-greska-2) · [Greška AI-ja 3](#t4-greska-3) |
-| E5 — Sučelje i objava | — |
+| E5 — Sučelje i objava | [T5 — Sučelje i objava](#t5) |
 
 ---
 
@@ -345,3 +345,20 @@
 - **Što je AI napravio krivo:** Treca greska je greske u SPECU, u etapi 3 AI je opisao token i modul kao jedan ugovor, a upute za etapu 4 traže poseban modul.
 - **Provjerio i ispravio:** Morao sam ga prepraviti i reci mu da cemo raditi poseban modul.
 - **Naučio sam:** Naucio sam da greska u specifikaciji koja se prenese u sve iduce etape, je puno teze popravljiva nego da je odmah rijesena. Prije kodiranja trebam temeljitije provjeriti i samu arhitekturu a ne samo funkcije i kriterije. Takoder dobro bi bilo unaprijed procitati upute za sve etape cisto da znam sto me kasnije ceka pa se ovakve greske mogu puno lakse izbjeci.
+
+---
+
+## E5 — Sučelje i objava
+
+<a id="t5"></a>
+### T5 — Sučelje i objava (2026-12-09)
+
+- **Cilj termina:** Napraviti etapu 5 projekta, sucelje i objaviti ugovore na Sepoliji
+- **Najkorisniji prompt (kopiran u cijelosti):**
+    Krenemo raditi etapu 5. Molim te za pocetak mi ispisi sto sve trebamo napraviti, nakon toga napravi mi intervju i pitaj me sva pitanja koja su ti bitna za ovu etapu. Na kraju slozi plan kako cemo implementirati etapu 5 u dosadasnji projekt
+- **Što je AI napravio dobro:** Dobro je razradio plan, pitao me neka pitanja koja su mu trebala dodatno objasnjenje. Nakon toga je dobro slozio plan po kojem sam na kraju krajeva i radio.
+- **Što je AI napravio drugačije nego što sam očekivao:** U ovoj etapi nije bilo losih strana AIa, sve sto sam od njega trazio to sam i dobio.
+- **Što sam dodao u AGENTS.md:**
+- **Provjera:** Provjera u localhostu, spojen na metamask i sve radi kao i ocekivano, vlasnik dodaje admine, admini mogu evidentirati clanove, dodati im bodove za dolazak, clanovi mogu razmjenjivati bodove za nagrade. Sve greske koje sam uspio triggerati su se ispisale na vrhu ekrana da je greska, isto tako sve transakcije koje su prosle pisale su unutar zelenog okvira te su na kraju imale poveznicu na transakciju.
+- **Naučio sam:** Naucio sam kako kontrolirati AI, kako mu dati kontrole koje zapravo treba, naucio sam kako ugovore koji su u remixu spojiti sa metamaskom te na kraju krajeva kako cijeli proces ustvari izgleda.
+- **Commit:**
