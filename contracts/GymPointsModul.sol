@@ -203,14 +203,17 @@ contract GymPointsModul is IGymPointsModul {
     // Interne pomoćne funkcije
     // ------------------------------------------------------------------
 
+    // F13, F14 — K14, K16, K18, K19
     function _isOwnerOrAdmin(address account) private view returns (bool) {
         return account == _token.owner() || _token.isAdmin(account);
     }
 
+    // F13, F14, F15 — K25, K36
     function _exists(uint256 code) private view returns (bool) {
         return code != 0 && code <= _purchaseCount;
     }
 
+    // F12 — K12
     /// Kalendarska godina (UTC) za zadani trenutak: od 1970. oduzimamo duljinu
     /// svake godine (365 ili 366 dana) dok preostali broj dana ne stane u godinu.
     function _yearOf(uint256 timestamp) private pure returns (uint256) {
@@ -227,6 +230,7 @@ contract GymPointsModul is IGymPointsModul {
         return year; // nikad se ne dosegne; zadovoljava compiler
     }
 
+    // F12 — K12
     /// Prijestupna godina: djeljiva s 4, osim stoljeća koja nisu djeljiva s 400.
     function _isLeapYear(uint256 year) private pure returns (bool) {
         return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;

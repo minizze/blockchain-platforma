@@ -71,6 +71,24 @@ describe("GymPoints (token)", function () {
       expect(await token.balanceOf(clan.address)).to.equal(20n);
     });
 
+    it("K2: granica dana u ponoc UTC (23:59:59 pada, 00:00:00 uspijeva)", async function () {
+      // Početak sljedećeg dana (UTC) nakon zadnjeg bloka.
+      const D = (Math.floor((await time.latest()) / DAY) + 1) * DAY;
+
+      await time.setNextBlockTimestamp(D + 12 * HOUR);
+      await token.connect(admin).issuePoints(clan.address);
+
+      await time.setNextBlockTimestamp(D + DAY - 1);
+      await expect(token.connect(admin).issuePoints(clan.address)).to.be.revertedWith(
+        "Dnevni limit od 10 bodova je dosegnut",
+      );
+      expect(await token.balanceOf(clan.address)).to.equal(10n);
+
+      await time.setNextBlockTimestamp(D + DAY);
+      await token.connect(admin).issuePoints(clan.address);
+      expect(await token.balanceOf(clan.address)).to.equal(20n);
+    });
+
     it("K3: racun bez ovlasti ne moze izdati bodove", async function () {
       await expect(token.connect(drugi).issuePoints(clan.address)).to.be.revertedWith(
         "Samo vlasnik ili administrator smiju izdavati bodove",
@@ -288,6 +306,12 @@ describe("GymPoints (token)", function () {
       // Prijenos više nije u tijeku: novi vlasnik smije dodavati administratore.
       await token.connect(novi).addAdmin(drugi.address);
       expect(await token.isAdmin(drugi.address)).to.equal(true);
+
+      // Suglasnosti su obrisane: u novom prijenosu admin2 ponovno daje suglasnost.
+      await token.connect(novi).initiateOwnershipTransfer(admin4.address);
+      await expect(token.connect(admin2).approveOwnershipTransfer())
+        .to.emit(token, "OwnershipTransferApproved")
+        .withArgs(admin2.address);
     });
 
     it("K26: novi vlasnik koji je bio administrator uklanja se iz skupa administratora", async function () {
@@ -301,7 +325,15 @@ describe("GymPoints (token)", function () {
         .to.emit(token, "AdminRemoved")
         .withArgs(novi.address);
       expect(await token.isAdmin(novi.address)).to.equal(false);
-      expect(await token.isAdmin(vlasnik.address)).to.equal(true);
+      for (const a of [vlasnik, admin, admin2, admin3]) {
+        expect(await token.isAdmin(a.address)).to.equal(true);
+      }
+
+      // Sljedeći prijenos ne traži suglasnost od N: N više nije administrator.
+      await token.connect(novi).initiateOwnershipTransfer(drugi.address);
+      await expect(token.connect(novi).approveOwnershipTransfer()).to.be.revertedWith(
+        "Samo administrator smije dati suglasnost",
+      );
     });
 
     it("K27: bez vecine prihvacanje pada (2 suglasnosti od 5)", async function () {
@@ -525,6 +557,16 @@ describe("GymPoints (token)", function () {
 
       expect(await token.owner()).to.equal(novi.address);
       expect(await token.isAdmin(vlasnik.address)).to.equal(true);
+
+      // V je jedini administrator: sljedeći prijenos traži njegovu suglasnost.
+      await token.connect(novi).initiateOwnershipTransfer(drugi.address);
+      await time.increase(DAY);
+      await expect(token.connect(drugi).acceptOwnershipTransfer()).to.be.revertedWith(
+        "Prijenos vlasnistva nije valjan ili je istekao",
+      );
+      await token.connect(vlasnik).approveOwnershipTransfer();
+      await token.connect(drugi).acceptOwnershipTransfer();
+      expect(await token.owner()).to.equal(drugi.address);
     });
 
     it("K25: F8 s nultom adresom ili adresom ugovora pada", async function () {

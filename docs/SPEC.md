@@ -6,11 +6,15 @@ GymPoints je aplikacija za teretanu "Samo Jako". Članovi dobivaju bodove za dol
 
 Ugovor poznaje samo adrese novčanika, ne osobe. Svako pravilo "po članu" na lancu znači "po adresi".
 
+---
+
 ## Korisnici i uloge
 
 - **Član**: adresa koju je vlasnik ili administrator evidentirao (F16). Dobiva bodove dolaskom, zamjenjuje ih za nagrade i preuzima nagrade na recepciji. I vlasnik i administratori smiju biti evidentirani kao članovi (i oni treniraju u teretani), ali nitko ne smije evidentirati sam sebe.
 - **Administrator**: djelatnik recepcije kojeg određuje vlasnik ("zamjenik" vlasnika). Evidentira članove, izdaje bodove, označava preuzimanje nagrada, bilježi istek nepreuzetih kupnji, pokreće i odobrava prijenos vlasništva. Administratori čine skup adresa; vlasnik ne može biti u tom skupu.
 - **Vlasnik**: jedan novčanik. Evidentira članove, izdaje bodove, dodaje i uklanja administratore, određuje nagrade, cijene i zalihe, označava preuzimanje nagrada, bilježi istek nepreuzetih kupnji, može pokrenuti i otkazati prijenos vlasništva, jednom postavlja adresu modula u tokenu.
+
+---
 
 ## Odluke o tokenu
 
@@ -48,6 +52,8 @@ Svaki rok istječe kada je trenutak veći ili jednak početku + trajanje roka. V
 - Nakon otkazivanja prijenosa novi prijenos ne može se pokrenuti 7 dana (razdoblje hlađenja). Razlog: sprječava da administrator serijskim pokretanjem prijenosa trajno blokira vlasnika. Odmah nakon otkazivanja vlasnik smije dodavati i uklanjati administratore.
 - Nakon uspješnog prihvaćanja prijenos više nije u tijeku, suglasnosti se brišu, a ako je novi vlasnik bio u skupu administratora, uklanja se iz njega. Stari vlasnik postaje administrator.
 
+---
+
 ## Odluke o modulu
 
 | Tema | Odluka |
@@ -66,184 +72,188 @@ Svaki rok istječe kada je trenutak veći ili jednak početku + trajanje roka. V
 | Poništavanje | Kupnja se ne može poništiti |
 | Istek nepreuzete kupnje | Bilježi ga vlasnik ili administrator (F14). Bodovi se ne vraćaju članu. Nagrada se vraća u zalihu. Za članarinu istekla kupnja i dalje se računa kao kupljena za tu kalendarsku godinu. |
 
+---
+
 ## Funkcije
 
-**F1. Izdavanje bodova**
-- Tko: vlasnik ili administrator.
-- Ulaz: adresa člana. Broj bodova nije ulaz, uvijek je točno 10.
-- Radi: povećava stanje člana za 10 i ukupnu količinu za 10 te emitira događaj s izdavateljem, članom i danom. Član smije dobiti bodove najviše jednom dnevno.
-- Redoslijed provjera: ovlast pozivatelja, adresa primatelja, samoizdavanje, evidencija člana, dnevni limit.
-- Pada:
-  - pozivatelj nije vlasnik ni administrator: "Samo vlasnik ili administrator smiju izdavati bodove"
-  - adresa primatelja je nulta adresa ili adresa ugovora: "Bodove nije moguce izdati na ovu adresu"
-  - adresa primatelja jednaka je adresi pozivatelja: "Bodove nije dozvoljeno izdavati samome sebi"
-  - adresa primatelja nije evidentirana kao član: "Clan nije evidentiran"
-  - član je danas već dobio bodove: "Dnevni limit od 10 bodova je dosegnut"
+### F1. Izdavanje bodova
+- **Tko:** vlasnik ili administrator.
+- **Ulaz:** adresa člana. Broj bodova nije ulaz, uvijek je točno 10.
+- **Radi:** povećava stanje člana za 10 i ukupnu količinu za 10 te emitira događaj s izdavateljem, članom i danom. Član smije dobiti bodove najviše jednom dnevno.
+- **Redoslijed provjera:** ovlast pozivatelja, adresa primatelja, samoizdavanje, evidencija člana, dnevni limit.
+- **Pada:**
+  - pozivatelj nije vlasnik ni administrator: `"Samo vlasnik ili administrator smiju izdavati bodove"`
+  - adresa primatelja je nulta adresa ili adresa ugovora: `"Bodove nije moguce izdati na ovu adresu"`
+  - adresa primatelja jednaka je adresi pozivatelja: `"Bodove nije dozvoljeno izdavati samome sebi"`
+  - adresa primatelja nije evidentirana kao član: `"Clan nije evidentiran"`
+  - član je danas već dobio bodove: `"Dnevni limit od 10 bodova je dosegnut"`
 
-**F2. Prijenos bodova (transfer, transferFrom, approve)**
-- Tko: nitko.
-- Radi: ništa, uvijek pada.
-- Pada: uvijek, s porukom "Bodove nije dozvoljeno prenositi na druge clanove".
+### F2. Prijenos bodova (transfer, transferFrom, approve)
+- **Tko:** nitko.
+- **Radi:** ništa, uvijek pada.
+- **Pada:** uvijek, s porukom `"Bodove nije dozvoljeno prenositi na druge clanove"`.
 
-**F3. Izravno spaljivanje bodova**
-- Tko: nitko izvana.
-- Ulaz: količina bodova; potpis je `burn(uint256 amount)`.
-- Radi: ništa, uvijek pada, za bilo koju vrijednost ulaza. Bodovi se spaljuju samo unutar zamjene za nagradu (F12).
-- Pada: uvijek, s porukom "Bodove nije moguce izravno potrositi".
+### F3. Izravno spaljivanje bodova
+- **Tko:** nitko izvana.
+- **Ulaz:** količina bodova; potpis je `burn(uint256 amount)`.
+- **Radi:** ništa, uvijek pada, za bilo koju vrijednost ulaza. Bodovi se spaljuju samo unutar zamjene za nagradu (F12).
+- **Pada:** uvijek, s porukom `"Bodove nije moguce izravno potrositi"`.
 
-**F4. Dodavanje administratora**
-- Tko: samo vlasnik.
-- Ulaz: adresa novog administratora.
-- Radi: adresa postaje administrator i emitira se događaj `AdminAdded`.
-- Redoslijed provjera: ovlast, blokada prijenosa, valjanost adrese, vlasnik, već administrator.
-- Pada:
-  - pozivatelj nije vlasnik: "Samo vlasnik smije obaviti ovu radnju"
-  - prijenos vlasništva je u tijeku: "ovu radnju nije moguce obaviti dok je prijenos vlasnistva u tijeku"
-  - adresa je nulta ili adresa ugovora: "Adresa nije valjana za ovu radnju"
-  - adresa je adresa vlasnika: "Vlasnik ne moze biti administrator"
-  - adresa je već administrator: "Adresa je vec administrator"
+### F4. Dodavanje administratora
+- **Tko:** samo vlasnik.
+- **Ulaz:** adresa novog administratora.
+- **Radi:** adresa postaje administrator i emitira se događaj `AdminAdded`.
+- **Redoslijed provjera:** ovlast, blokada prijenosa, valjanost adrese, vlasnik, već administrator.
+- **Pada:**
+  - pozivatelj nije vlasnik: `"Samo vlasnik smije obaviti ovu radnju"`
+  - prijenos vlasništva je u tijeku: `"ovu radnju nije moguce obaviti dok je prijenos vlasnistva u tijeku"`
+  - adresa je nulta ili adresa ugovora: `"Adresa nije valjana za ovu radnju"`
+  - adresa je adresa vlasnika: `"Vlasnik ne moze biti administrator"`
+  - adresa je već administrator: `"Adresa je vec administrator"`
 
-**F5. Uklanjanje administratora**
-- Tko: samo vlasnik.
-- Ulaz: adresa administratora.
-- Radi: adresa prestaje biti administrator i emitira se događaj `AdminRemoved`.
-- Redoslijed provjera: ovlast, blokada prijenosa, je li adresa administrator.
-- Pada: iste poruke za ovlast i blokadu kao F4. Ako adresa nije administrator: "Adresa nije administrator". Administrator koji pokuša ukloniti vlasnika ili drugog administratora pada na prvoj provjeri (ovlast).
+### F5. Uklanjanje administratora
+- **Tko:** samo vlasnik.
+- **Ulaz:** adresa administratora.
+- **Radi:** adresa prestaje biti administrator i emitira se događaj `AdminRemoved`.
+- **Redoslijed provjera:** ovlast, blokada prijenosa, je li adresa administrator.
+- **Pada:** iste poruke za ovlast i blokadu kao F4. Ako adresa nije administrator: `"Adresa nije administrator"`. Administrator koji pokuša ukloniti vlasnika ili drugog administratora pada na prvoj provjeri (ovlast).
 
-**F6. Dodavanje nagrade**
-- Tko: samo vlasnik.
-- Ulaz: naziv nagrade, cijena u bodovima, početna zaliha, oznaka je li to besplatna članarina (ograničenje jednom godišnje po adresi).
-- Radi: stvara aktivnu nagradu, emitira događaj `RewardAdded` i vraća identifikator nagrade (redni broj od 0).
-- Redoslijed provjera: ovlast, naziv, cijena, zaliha.
-- Pada:
-  - pozivatelj nije vlasnik: "Samo vlasnik smije obaviti ovu radnju"
-  - naziv je prazan: "Naziv nagrade ne smije biti prazan"
-  - cijena je 0: "Cijena mora biti veca od nule"
-  - početna zaliha je 0: "Pocetna zaliha mora biti veca od nule"
+### F6. Dodavanje nagrade
+- **Tko:** samo vlasnik.
+- **Ulaz:** naziv nagrade, cijena u bodovima, početna zaliha, oznaka je li to besplatna članarina (ograničenje jednom godišnje po adresi).
+- **Radi:** stvara aktivnu nagradu, emitira događaj `RewardAdded` i vraća identifikator nagrade (redni broj od 0).
+- **Redoslijed provjera:** ovlast, naziv, cijena, zaliha.
+- **Pada:**
+  - pozivatelj nije vlasnik: `"Samo vlasnik smije obaviti ovu radnju"`
+  - naziv je prazan: `"Naziv nagrade ne smije biti prazan"`
+  - cijena je 0: `"Cijena mora biti veca od nule"`
+  - početna zaliha je 0: `"Pocetna zaliha mora biti veca od nule"`
 
-**F7. Izmjena nagrade**
-- Tko: samo vlasnik.
-- Ulaz: nagrada, nova cijena, količina koja se dodaje zalihi i promjena statusa (0 = bez promjene, 1 = aktiviraj, 2 = deaktiviraj). Sva tri ulaza uvijek se šalju; vrijednost 0 za cijenu, 0 za količinu i 0 za status znače "bez promjene".
-- Radi: ako je nova cijena veća od 0, postavlja se kao cijena nagrade i vrijedi samo za buduće kupnje (cijena 0 znači da se cijena ne mijenja). Ako je količina veća od 0, dodaje se zalihi (zaliha se smije samo povećati). Status 1 aktivira nagradu, status 2 je deaktivira; aktiviranje već aktivne (ili deaktiviranje već deaktivirane) nagrade ne pada i ne mijenja status. Deaktivirana nagrada ne može se kupiti, a postojeće kupnje ostaju preuzimljive. Emitira događaj `RewardUpdated` s novim vrijednostima (cijena, zaliha, aktivna).
-- Redoslijed provjera: ovlast, postojanje nagrade, valjanost promjene statusa, postoji li promjena.
-- Pada:
-  - pozivatelj nije vlasnik: "Samo vlasnik smije obaviti ovu radnju"
-  - nagrada ne postoji: "Nagrada ne postoji"
-  - promjena statusa je veća od 2: "Nevaljana promjena statusa"
-  - sva tri ulaza su "bez promjene" (0, 0, 0): "Nema promjene za nagradu"
+### F7. Izmjena nagrade
+- **Tko:** samo vlasnik.
+- **Ulaz:** nagrada, nova cijena, količina koja se dodaje zalihi i promjena statusa (0 = bez promjene, 1 = aktiviraj, 2 = deaktiviraj). Sva tri ulaza uvijek se šalju; vrijednost 0 za cijenu, 0 za količinu i 0 za status znače "bez promjene".
+- **Radi:** ako je nova cijena veća od 0, postavlja se kao cijena nagrade i vrijedi samo za buduće kupnje (cijena 0 znači da se cijena ne mijenja). Ako je količina veća od 0, dodaje se zalihi (zaliha se smije samo povećati). Status 1 aktivira nagradu, status 2 je deaktivira; aktiviranje već aktivne (ili deaktiviranje već deaktivirane) nagrade ne pada i ne mijenja status. Deaktivirana nagrada ne može se kupiti, a postojeće kupnje ostaju preuzimljive. Emitira događaj `RewardUpdated` s novim vrijednostima (cijena, zaliha, aktivna).
+- **Redoslijed provjera:** ovlast, postojanje nagrade, valjanost promjene statusa, postoji li promjena.
+- **Pada:**
+  - pozivatelj nije vlasnik: `"Samo vlasnik smije obaviti ovu radnju"`
+  - nagrada ne postoji: `"Nagrada ne postoji"`
+  - promjena statusa je veća od 2: `"Nevaljana promjena statusa"`
+  - sva tri ulaza su "bez promjene" (0, 0, 0): `"Nema promjene za nagradu"`
 
-**F8. Pokretanje prijenosa vlasništva**
-- Tko: vlasnik ili administrator.
-- Ulaz: adresa novog vlasnika.
-- Radi: otvara prijenos s rokom od 7 dana i najranijim prihvaćanjem nakon 24 sata, bez suglasnosti iz prethodnih prijenosa, te emitira događaj `OwnershipTransferInitiated`. Ako je pozivatelj administrator, odmah se bilježi njegova suglasnost (broj suglasnosti je 1) i emitira se `OwnershipTransferApproved`. Ako je pozivatelj vlasnik, broj suglasnosti je 0. Dok traje, F4 i F5 su blokirani. Može se pokrenuti i nakon isteka prethodnog prijenosa.
-- Redoslijed provjera: ovlast, valjanost adrese, novi vlasnik je trenutni vlasnik, novi vlasnik je pozivatelj, prijenos u tijeku, razdoblje hlađenja.
-- Pada:
-  - pozivatelj nije vlasnik ni administrator: "Samo vlasnik ili administrator smiju pokrenuti prijenos vlasnistva"
-  - adresa novog vlasnika je nulta ili adresa ugovora: "Adresa nije valjana za ovu radnju"
-  - adresa novog vlasnika jednaka je adresi trenutnog vlasnika: "Novi vlasnik ne moze biti trenutni vlasnik"
-  - adresa novog vlasnika jednaka je adresi pozivatelja (administrator predlaže sam sebe): "Novi vlasnik ne moze biti pozivatelj"
-  - prijenos je već u tijeku: "Prijenos vlasnistva je vec u tijeku"
-  - od otkazivanja prethodnog prijenosa nije prošlo 7 dana: "Novi prijenos vlasnistva nije moguce pokrenuti prije isteka razdoblja hladjenja"
+### F8. Pokretanje prijenosa vlasništva
+- **Tko:** vlasnik ili administrator.
+- **Ulaz:** adresa novog vlasnika.
+- **Radi:** otvara prijenos s rokom od 7 dana i najranijim prihvaćanjem nakon 24 sata, bez suglasnosti iz prethodnih prijenosa, te emitira događaj `OwnershipTransferInitiated`. Ako je pozivatelj administrator, odmah se bilježi njegova suglasnost (broj suglasnosti je 1) i emitira se `OwnershipTransferApproved`. Ako je pozivatelj vlasnik, broj suglasnosti je 0. Dok traje, F4 i F5 su blokirani. Može se pokrenuti i nakon isteka prethodnog prijenosa.
+- **Redoslijed provjera:** ovlast, valjanost adrese, novi vlasnik je trenutni vlasnik, novi vlasnik je pozivatelj, prijenos u tijeku, razdoblje hlađenja.
+- **Pada:**
+  - pozivatelj nije vlasnik ni administrator: `"Samo vlasnik ili administrator smiju pokrenuti prijenos vlasnistva"`
+  - adresa novog vlasnika je nulta ili adresa ugovora: `"Adresa nije valjana za ovu radnju"`
+  - adresa novog vlasnika jednaka je adresi trenutnog vlasnika: `"Novi vlasnik ne moze biti trenutni vlasnik"`
+  - adresa novog vlasnika jednaka je adresi pozivatelja (administrator predlaže sam sebe): `"Novi vlasnik ne moze biti pozivatelj"`
+  - prijenos je već u tijeku: `"Prijenos vlasnistva je vec u tijeku"`
+  - od otkazivanja prethodnog prijenosa nije prošlo 7 dana: `"Novi prijenos vlasnistva nije moguce pokrenuti prije isteka razdoblja hladjenja"`
 
-**F9. Suglasnost administratora za prijenos**
-- Tko: svaki administrator.
-- Radi: bilježi suglasnost tog administratora za tekući prijenos i emitira događaj. Ponovljena suglasnost istog administratora ne mijenja broj suglasnosti (ne pada).
-- Redoslijed provjera: ovlast, prijenos u tijeku.
-- Pada:
-  - pozivatelj nije administrator: "Samo administrator smije dati suglasnost"
-  - nema prijenosa u tijeku: "Nema prijenosa u tijeku"
+### F9. Suglasnost administratora za prijenos
+- **Tko:** svaki administrator.
+- **Radi:** bilježi suglasnost tog administratora za tekući prijenos i emitira događaj. Ponovljena suglasnost istog administratora ne mijenja broj suglasnosti (ne pada).
+- **Redoslijed provjera:** ovlast, prijenos u tijeku.
+- **Pada:**
+  - pozivatelj nije administrator: `"Samo administrator smije dati suglasnost"`
+  - nema prijenosa u tijeku: `"Nema prijenosa u tijeku"`
 
-**F10. Prihvaćanje prijenosa vlasništva**
-- Tko: imenovani novi vlasnik.
-- Radi: ako je prijenos u tijeku, prošlo je najmanje 24 sata od pokretanja, rok od 7 dana nije istekao i većina administratora je suglasna (ili nema nijednog administratora), novi vlasnik postaje vlasnik, prijenos završava, suglasnosti se brišu, novi vlasnik uklanja se iz skupa administratora ako je u njemu bio (događaj `AdminRemoved`), a stari vlasnik postaje administrator (događaj `AdminAdded`). Emitira događaj `OwnershipTransferAccepted` (i OpenZeppelinov `OwnershipTransferred`).
-- Redoslijed provjera: prijenos u tijeku, pozivatelj, odgoda od 24 sata, većina.
-- Pada:
-  - prijenos nije u tijeku, istekao je ili je otkazan: "Prijenos vlasnistva nije valjan ili je istekao"
-  - pozivatelj nije imenovani novi vlasnik: "Samo imenovani novi vlasnik smije prihvatiti prijenos"
-  - prošlo je manje od 24 sata od pokretanja: "Prijenos vlasnistva jos nije moguce prihvatiti"
-  - većina administratora nije suglasna: "Prijenos vlasnistva nije valjan ili je istekao"
+### F10. Prihvaćanje prijenosa vlasništva
+- **Tko:** imenovani novi vlasnik.
+- **Radi:** ako je prijenos u tijeku, prošlo je najmanje 24 sata od pokretanja, rok od 7 dana nije istekao i većina administratora je suglasna (ili nema nijednog administratora), novi vlasnik postaje vlasnik, prijenos završava, suglasnosti se brišu, novi vlasnik uklanja se iz skupa administratora ako je u njemu bio (događaj `AdminRemoved`), a stari vlasnik postaje administrator (događaj `AdminAdded`). Emitira događaj `OwnershipTransferAccepted` (i OpenZeppelinov `OwnershipTransferred`).
+- **Redoslijed provjera:** prijenos u tijeku, pozivatelj, odgoda od 24 sata, većina.
+- **Pada:**
+  - prijenos nije u tijeku, istekao je ili je otkazan: `"Prijenos vlasnistva nije valjan ili je istekao"`
+  - pozivatelj nije imenovani novi vlasnik: `"Samo imenovani novi vlasnik smije prihvatiti prijenos"`
+  - prošlo je manje od 24 sata od pokretanja: `"Prijenos vlasnistva jos nije moguce prihvatiti"`
+  - većina administratora nije suglasna: `"Prijenos vlasnistva nije valjan ili je istekao"`
 
-**F11. Otkazivanje prijenosa vlasništva**
-- Tko: vlasnik, prije prihvaćanja.
-- Radi: prijenos se poništava, F4 i F5 ponovno rade, bilježi se vrijeme otkazivanja od kojeg teče razdoblje hlađenja od 7 dana (F8) i emitira se događaj `OwnershipTransferCancelled`.
-- Redoslijed provjera: ovlast, prijenos u tijeku.
-- Pada:
-  - pozivatelj nije vlasnik: "Samo vlasnik smije obaviti ovu radnju"
-  - nema prijenosa u tijeku (nikad pokrenut, istekao, već otkazan ili prihvaćen): "Nema prijenosa u tijeku". Vrijeme zadnjeg otkazivanja pritom se ne mijenja.
+### F11. Otkazivanje prijenosa vlasništva
+- **Tko:** vlasnik, prije prihvaćanja.
+- **Radi:** prijenos se poništava, F4 i F5 ponovno rade, bilježi se vrijeme otkazivanja od kojeg teče razdoblje hlađenja od 7 dana (F8) i emitira se događaj `OwnershipTransferCancelled`.
+- **Redoslijed provjera:** ovlast, prijenos u tijeku.
+- **Pada:**
+  - pozivatelj nije vlasnik: `"Samo vlasnik smije obaviti ovu radnju"`
+  - nema prijenosa u tijeku (nikad pokrenut, istekao, već otkazan ili prihvaćen): `"Nema prijenosa u tijeku"`. Vrijeme zadnjeg otkazivanja pritom se ne mijenja.
 
-**F12. Zamjena bodova za nagradu**
-- Tko: član, nad vlastitim bodovima.
-- Ulaz: nagrada.
-- Radi: provjerava uvjete, smanjuje zalihu za 1, stvara kupnju s jedinstvenim kodom (redni broj od 1) i rokom od 30 dana, a cijenu nagrade trajno spaljuje iz stanja člana pozivom tokena (F19). Za besplatnu članarinu bilježi kupnju za tekuću kalendarsku godinu (UTC). Emitira događaj `RewardRedeemed` s članom, kodom i nagradom te vraća kod kupnje.
-- Redoslijed provjera: postojanje nagrade, dostupnost, zaliha, godišnje ograničenje članarine, dovoljno bodova.
-- Pada:
-  - nagrada ne postoji: "Nagrada ne postoji"
-  - nagrada deaktivirana: "Nagrada nije dostupna"
-  - zaliha je 0: "Nagrade nema na zalihi"
-  - druga članarina u istoj kalendarskoj godini: "Besplatna clanarina vec je iskoristena ove godine"
-  - premalo bodova: "Nedovoljno bodova za ovu nagradu"
+### F12. Zamjena bodova za nagradu
+- **Tko:** član, nad vlastitim bodovima.
+- **Ulaz:** nagrada.
+- **Radi:** provjerava uvjete, smanjuje zalihu za 1, stvara kupnju s jedinstvenim kodom (redni broj od 1) i rokom od 30 dana, a cijenu nagrade trajno spaljuje iz stanja člana pozivom tokena (F19). Za besplatnu članarinu bilježi kupnju za tekuću kalendarsku godinu (UTC). Emitira događaj `RewardRedeemed` s članom, kodom i nagradom te vraća kod kupnje.
+- **Redoslijed provjera:** postojanje nagrade, dostupnost, zaliha, godišnje ograničenje članarine, dovoljno bodova.
+- **Pada:**
+  - nagrada ne postoji: `"Nagrada ne postoji"`
+  - nagrada deaktivirana: `"Nagrada nije dostupna"`
+  - zaliha je 0: `"Nagrade nema na zalihi"`
+  - druga članarina u istoj kalendarskoj godini: `"Besplatna clanarina vec je iskoristena ove godine"`
+  - premalo bodova: `"Nedovoljno bodova za ovu nagradu"`
 
-**F13. Označavanje preuzimanja nagrade**
-- Tko: vlasnik ili administrator.
-- Ulaz: kod kupnje i adresa člana.
-- Radi: ako adresa člana odgovara članu kupnje, kupnja se označava kao preuzeta i emitira se događaj s kodom, članom i adresom koja je označila preuzimanje.
-- Redoslijed provjera: ovlast, postojanje koda, status i rok, pripadnost članu.
-- Pada:
-  - pozivatelj nije vlasnik ni administrator: "Samo vlasnik ili administrator smiju oznaciti preuzimanje"
-  - kod ne postoji: "Kod ne postoji"
-  - kupnja je preuzeta, istekla ili je prošlo 30 dana od kupnje (i kad istek još nije zapisan): "Kod je istekao ili je vec preuzet"
-  - adresa člana ne odgovara članu kupnje: "Kod ne pripada navedenom clanu"
+### F13. Označavanje preuzimanja nagrade
+- **Tko:** vlasnik ili administrator.
+- **Ulaz:** kod kupnje i adresa člana.
+- **Radi:** ako adresa člana odgovara članu kupnje, kupnja se označava kao preuzeta i emitira se događaj s kodom, članom i adresom koja je označila preuzimanje.
+- **Redoslijed provjera:** ovlast, postojanje koda, status i rok, pripadnost članu.
+- **Pada:**
+  - pozivatelj nije vlasnik ni administrator: `"Samo vlasnik ili administrator smiju oznaciti preuzimanje"`
+  - kod ne postoji: `"Kod ne postoji"`
+  - kupnja je preuzeta, istekla ili je prošlo 30 dana od kupnje (i kad istek još nije zapisan): `"Kod je istekao ili je vec preuzet"`
+  - adresa člana ne odgovara članu kupnje: `"Kod ne pripada navedenom clanu"`
 
-**F14. Zapis isteka nepreuzete kupnje**
-- Tko: vlasnik ili administrator.
-- Ulaz: kod kupnje.
-- Radi: kupnja dobiva status istekla, nagrada se vraća u zalihu (neovisno o statusu nagrade), a bodovi se ne vraćaju. Za članarinu kupnja i dalje vrijedi za tu godinu. Emitira događaj `PurchaseExpired` s kodom, članom i adresom koja je zabilježila istek.
-- Redoslijed provjera: ovlast, postojanje koda, status i rok.
-- Pada:
-  - pozivatelj nije vlasnik ni administrator: "Samo vlasnik ili administrator smiju zabiljeziti istek"
-  - kod ne postoji: "Kod ne postoji"
-  - kupnja je preuzeta, već zapisana kao istekla ili rok od 30 dana još nije prošao: "Kupnja nije istekla ili je vec obradena"
+### F14. Zapis isteka nepreuzete kupnje
+- **Tko:** vlasnik ili administrator.
+- **Ulaz:** kod kupnje.
+- **Radi:** kupnja dobiva status istekla, nagrada se vraća u zalihu (neovisno o statusu nagrade), a bodovi se ne vraćaju. Za članarinu kupnja i dalje vrijedi za tu godinu. Emitira događaj `PurchaseExpired` s kodom, članom i adresom koja je zabilježila istek.
+- **Redoslijed provjera:** ovlast, postojanje koda, status i rok.
+- **Pada:**
+  - pozivatelj nije vlasnik ni administrator: `"Samo vlasnik ili administrator smiju zabiljeziti istek"`
+  - kod ne postoji: `"Kod ne postoji"`
+  - kupnja je preuzeta, već zapisana kao istekla ili rok od 30 dana još nije prošao: `"Kupnja nije istekla ili je vec obradena"`
 
-**F15. Čitanje podataka**
-- Tko: svi.
-- Radi: stanje člana, ukupna količina, popis nagrada, status kupnje, je li adresa evidentirani član, adresa modula (u tokenu) i adresa tokena (u modulu).
-- Pada: čitanje nagrade koja ne postoji: "Nagrada ne postoji"; čitanje kupnje čiji kod ne postoji: "Kod ne postoji".
+### F15. Čitanje podataka
+- **Tko:** svi.
+- **Radi:** stanje člana, ukupna količina, popis nagrada, status kupnje, je li adresa evidentirani član, adresa modula (u tokenu) i adresa tokena (u modulu).
+- **Pada:** čitanje nagrade koja ne postoji: `"Nagrada ne postoji"`; čitanje kupnje čiji kod ne postoji: `"Kod ne postoji"`.
 
-**F16. Evidencija člana**
-- Tko: vlasnik ili administrator.
-- Ulaz: adresa člana. Smije biti i adresa vlasnika ili drugog administratora, ali ne adresa samog pozivatelja (nitko se ne evidentira sam; vlasnika ili administratora evidentira netko drugi od njih).
-- Radi: adresa postaje evidentirani član i emitira se događaj `MemberRegistered` s adresom člana i adresom pozivatelja. Evidencija se ne može poništiti.
-- Redoslijed provjera: ovlast, valjanost adrese, samoevidencija, već evidentiran.
-- Pada:
-  - pozivatelj nije vlasnik ni administrator: "Samo vlasnik ili administrator smiju evidentirati clanove"
-  - adresa je nulta ili adresa ugovora: "Adresa nije valjana za ovu radnju"
-  - adresa je jednaka adresi pozivatelja: "Nije dozvoljeno evidentirati samoga sebe"
-  - adresa je već evidentirana: "Clan je vec evidentiran"
+### F16. Evidencija člana
+- **Tko:** vlasnik ili administrator.
+- **Ulaz:** adresa člana. Smije biti i adresa vlasnika ili drugog administratora, ali ne adresa samog pozivatelja (nitko se ne evidentira sam; vlasnika ili administratora evidentira netko drugi od njih).
+- **Radi:** adresa postaje evidentirani član i emitira se događaj `MemberRegistered` s adresom člana i adresom pozivatelja. Evidencija se ne može poništiti.
+- **Redoslijed provjera:** ovlast, valjanost adrese, samoevidencija, već evidentiran.
+- **Pada:**
+  - pozivatelj nije vlasnik ni administrator: `"Samo vlasnik ili administrator smiju evidentirati clanove"`
+  - adresa je nulta ili adresa ugovora: `"Adresa nije valjana za ovu radnju"`
+  - adresa je jednaka adresi pozivatelja: `"Nije dozvoljeno evidentirati samoga sebe"`
+  - adresa je već evidentirana: `"Clan je vec evidentiran"`
 
-**F17. Izravna promjena vlasništva (transferOwnership, renounceOwnership)**
-- Tko: nitko (ni vlasnik).
-- Radi: ništa, uvijek pada. Ove funkcije dolaze iz OpenZeppelinovog `Ownable` i nadjačane su kako se ne bi zaobišao prijenos uz suglasnost (F8–F10).
-- Pada: uvijek, s porukom "Vlasnistvo se prenosi samo preko prijenosa vlasnistva". Vlasnik ostaje nepromijenjen.
+### F17. Izravna promjena vlasništva (transferOwnership, renounceOwnership)
+- **Tko:** nitko (ni vlasnik).
+- **Radi:** ništa, uvijek pada. Ove funkcije dolaze iz OpenZeppelinovog `Ownable` i nadjačane su kako se ne bi zaobišao prijenos uz suglasnost (F8–F10).
+- **Pada:** uvijek, s porukom `"Vlasnistvo se prenosi samo preko prijenosa vlasnistva"`. Vlasnik ostaje nepromijenjen.
 
-**F18. Postavljanje modula**
-- Tko: samo vlasnik, samo jednom.
-- Ulaz: adresa ugovora modula.
-- Radi: sprema adresu modula u token i emitira događaj `ModuleSet`. Nakon toga adresa modula ne može se promijeniti.
-- Redoslijed provjera: ovlast, valjanost adrese, modul već postavljen.
-- Pada:
-  - pozivatelj nije vlasnik: "Samo vlasnik smije obaviti ovu radnju"
-  - adresa je nulta ili adresa samog tokena: "Adresa nije valjana za ovu radnju"
-  - modul je već postavljen: "Modul je vec postavljen"
+### F18. Postavljanje modula
+- **Tko:** samo vlasnik, samo jednom.
+- **Ulaz:** adresa ugovora modula.
+- **Radi:** sprema adresu modula u token i emitira događaj `ModuleSet`. Nakon toga adresa modula ne može se promijeniti.
+- **Redoslijed provjera:** ovlast, valjanost adrese, modul već postavljen.
+- **Pada:**
+  - pozivatelj nije vlasnik: `"Samo vlasnik smije obaviti ovu radnju"`
+  - adresa je nulta ili adresa samog tokena: `"Adresa nije valjana za ovu radnju"`
+  - modul je već postavljen: `"Modul je vec postavljen"`
 
-**F19. Spaljivanje bodova pri zamjeni**
-- Tko: samo postavljeni modul (poziva ga iz F12).
-- Ulaz: adresa člana i količina bodova.
-- Radi: trajno spaljuje količinu iz stanja člana; ukupna količina smanjuje se za istu količinu. Emitira standardni ERC-20 događaj `Transfer(clan, 0x0, kolicina)`.
-- Redoslijed provjera: pozivatelj je modul, količina, stanje.
-- Pada:
-  - pozivatelj nije postavljeni modul (ili modul nije postavljen): "Samo modul smije trositi bodove"
-  - količina je 0: "Kolicina mora biti veca od nule"
-  - član ima manje bodova od količine: "Nedovoljno bodova za ovu nagradu"
+### F19. Spaljivanje bodova pri zamjeni
+- **Tko:** samo postavljeni modul (poziva ga iz F12).
+- **Ulaz:** adresa člana i količina bodova.
+- **Radi:** trajno spaljuje količinu iz stanja člana; ukupna količina smanjuje se za istu količinu. Emitira standardni ERC-20 događaj `Transfer(clan, 0x0, kolicina)`.
+- **Redoslijed provjera:** pozivatelj je modul, količina, stanje.
+- **Pada:**
+  - pozivatelj nije postavljeni modul (ili modul nije postavljen): `"Samo modul smije trositi bodove"`
+  - količina je 0: `"Kolicina mora biti veca od nule"`
+  - član ima manje bodova od količine: `"Nedovoljno bodova za ovu nagradu"`
+
+---
 
 ## Matrica ovlasti
 
@@ -267,6 +277,8 @@ Svaki rok istječe kada je trenutak veći ili jednak početku + trajanje roka. V
 | Postaviti modul (F18) | Ne | Ne | Da, samo jednom |
 | Spaliti bodove pri zamjeni (F19) | Ne | Ne | Ne (samo ugovor modula) |
 
+---
+
 ## Model podataka na lancu
 
 - **Token**: naziv Jacina, oznaka JCN, decimale 0, stanja članova, ukupna količina.
@@ -280,6 +292,8 @@ Svaki rok istječe kada je trenutak veći ili jednak početku + trajanje roka. V
 - **Prijenos vlasništva** (najviše jedan aktivan): predloženi novi vlasnik, vrijeme pokretanja, najraniji trenutak prihvaćanja (pokretanje + 24 sata), rok isteka (pokretanje + 7 dana), suglasnosti administratora.
 - **Zadnje otkazivanje prijenosa**: vrijeme zadnjeg otkazivanja, za razdoblje hlađenja od 7 dana.
 - **Događaji**: izdavanje bodova (F1), dodavanje i uklanjanje administratora (F4, F5, F10), dodavanje i izmjena nagrade (F6, F7), pokretanje prijenosa (F8), suglasnost (F8, F9), prihvaćanje prijenosa (F10), otkazivanje prijenosa (F11), zamjena za nagradu (F12), označavanje preuzimanja (F13), zapis isteka (F14), evidencija člana (F16), postavljanje modula (F18), spaljivanje (F19, ERC-20 `Transfer`).
+
+---
 
 ## Sučelje ugovora
 
@@ -342,6 +356,8 @@ Samo oni iz specifikacije, uz standardne ERC-20 događaje i OpenZeppelinov `Owne
 
 `PurchaseCollected` i `PurchaseExpired` bilježe adresu vlasnika ili administratora koji je obavio radnju. Ponovljena suglasnost u F9 ne mijenja stanje pa ne emitira događaj.
 
+---
+
 ## Što se NE sprema na blockchain
 
 - Osobni podaci članova (ime, kontakt, podaci o članstvu).
@@ -350,391 +366,414 @@ Samo oni iz specifikacije, uz standardne ERC-20 događaje i OpenZeppelinov `Owne
 - Fizičko uručenje kave, čokoladice i članarine.
 - Slike i opisi nagrada.
 
+---
+
 ## Kriteriji prihvaćanja
 
-**K1. Izdavanje bodova**
-- Zadano: član je evidentiran (F16), nema bodova izdanih danas i izdaje administrator.
-- Kada: administrator izda članu bodove za dolazak.
-- Tada: stanje člana je 10 JCN, ukupna količina je veća za 10 i emitiran je događaj s izdavateljem, članom i danom.
+### K1. Izdavanje bodova
+- **Zadano:** član je evidentiran (F16), nema bodova izdanih danas i izdaje administrator.
+- **Kada:** administrator izda članu bodove za dolazak.
+- **Tada:** stanje člana je 10 JCN, ukupna količina je veća za 10 i emitiran je događaj s izdavateljem, članom i danom.
 
-**K2. Dnevni limit (jednom dnevno po članu)**
-- Zadano: član je danas već dobio 10 bodova.
-- Kada: vlasnik ili administrator pokuša ponovno izdati bodove istom članu istog dana.
-- Tada: transakcija pada s porukom "Dnevni limit od 10 bodova je dosegnut", a stanje člana ostaje 10.
+### K2. Dnevni limit (jednom dnevno po članu)
+- **Zadano:** član je danas već dobio 10 bodova.
+- **Kada:** vlasnik ili administrator pokuša ponovno izdati bodove istom članu istog dana.
+- **Tada:** transakcija pada s porukom `"Dnevni limit od 10 bodova je dosegnut"`, a stanje člana ostaje 10.
+- **Zadano:** član je dobio 10 bodova u dan D (UTC), stanje je 10.
+- **Kada:** vlasnik ili administrator pokuša izdati bodove u D 23:59:59 UTC.
+- **Tada:** transakcija pada s porukom `"Dnevni limit od 10 bodova je dosegnut"`, a stanje ostaje 10.
+- **Kada:** vlasnik ili administrator izda bodove u D + 1 00:00:00 UTC.
+- **Tada:** izdavanje uspijeva, a stanje je 20.
 
-**K3. Izdavanje bez ovlasti**
-- Zadano: pozivatelj nije vlasnik ni administrator.
-- Kada: pozivatelj pokuša izdati bodove.
-- Tada: transakcija pada s porukom "Samo vlasnik ili administrator smiju izdavati bodove".
+### K3. Izdavanje bez ovlasti
+- **Zadano:** pozivatelj nije vlasnik ni administrator.
+- **Kada:** pozivatelj pokuša izdati bodove.
+- **Tada:** transakcija pada s porukom `"Samo vlasnik ili administrator smiju izdavati bodove"`.
 
-**K4. Prijenos bodova**
-- Zadano: član ima 10 bodova.
-- Kada: bilo tko (član, administrator ili vlasnik) pozove transfer, transferFrom ili approve.
-- Tada: transakcija pada s porukom "Bodove nije dozvoljeno prenositi na druge clanove", a stanja svih adresa, ukupna količina i dopuštenja ostaju nepromijenjeni.
+### K4. Prijenos bodova
+- **Zadano:** član ima 10 bodova.
+- **Kada:** bilo tko (član, administrator ili vlasnik) pozove transfer, transferFrom ili approve.
+- **Tada:** transakcija pada s porukom `"Bodove nije dozvoljeno prenositi na druge clanove"`, a stanja svih adresa, ukupna količina i dopuštenja ostaju nepromijenjeni.
 
-**K5. Izravno spaljivanje**
-- Zadano: član ima bodova.
-- Kada: bilo tko pokuša izravno potrošiti ili spaliti bodove bez zamjene za nagradu.
-- Tada: transakcija pada s porukom "Bodove nije moguce izravno potrositi".
+### K5. Izravno spaljivanje
+- **Zadano:** član ima bodova.
+- **Kada:** bilo tko pokuša izravno potrošiti ili spaliti bodove bez zamjene za nagradu.
+- **Tada:** transakcija pada s porukom `"Bodove nije moguce izravno potrositi"`.
 
-**K6. Samoizdavanje je zabranjeno**
-- Zadano: pozivatelj je administrator (ili vlasnik).
-- Kada: pozivatelj pokuša izdati 10 bodova na vlastitu adresu.
-- Tada: transakcija pada s porukom "Bodove nije dozvoljeno izdavati samome sebi", a stanje i ukupna količina ostaju nepromijenjeni.
+### K6. Samoizdavanje je zabranjeno
+- **Zadano:** pozivatelj je administrator (ili vlasnik).
+- **Kada:** pozivatelj pokuša izdati 10 bodova na vlastitu adresu.
+- **Tada:** transakcija pada s porukom `"Bodove nije dozvoljeno izdavati samome sebi"`, a stanje i ukupna količina ostaju nepromijenjeni.
 
-**K7. Izdavanje na nevaljanu adresu**
-- Zadano: pozivatelj je administrator.
-- Kada: pokuša izdati bodove na nultu adresu ili na adresu samog ugovora.
-- Tada: transakcija pada s porukom "Bodove nije moguce izdati na ovu adresu", a ukupna količina ostaje nepromijenjena.
+### K7. Izdavanje na nevaljanu adresu
+- **Zadano:** pozivatelj je administrator.
+- **Kada:** pokuša izdati bodove na nultu adresu ili na adresu samog ugovora.
+- **Tada:** transakcija pada s porukom `"Bodove nije moguce izdati na ovu adresu"`, a ukupna količina ostaje nepromijenjena.
 
-**K8. Uspješna zamjena**
-- Zadano: član ima 30 bodova, nagrada je aktivna, košta 20 bodova i ima zalihu 5.
-- Kada: član zamijeni bodove za tu nagradu.
-- Tada: stanje člana je 10 JCN, ukupna količina je manja za 20, zaliha je 4 i postoji kupnja s jedinstvenim kodom, statusom kupljena i rokom od 30 dana.
+### K8. Uspješna zamjena
+- **Zadano:** član ima 30 bodova, nagrada je aktivna, košta 20 bodova i ima zalihu 5.
+- **Kada:** član zamijeni bodove za tu nagradu.
+- **Tada:** stanje člana je 10 JCN, ukupna količina je manja za 20, zaliha je 4 i postoji kupnja s jedinstvenim kodom, statusom kupljena i rokom od 30 dana.
 
-**K9. Premalo bodova**
-- Zadano: član ima 10 bodova, a nagrada košta 20.
-- Kada: član pokuša zamijeniti bodove za tu nagradu.
-- Tada: transakcija pada s porukom "Nedovoljno bodova za ovu nagradu".
+### K9. Premalo bodova
+- **Zadano:** član ima 10 bodova, a nagrada košta 20.
+- **Kada:** član pokuša zamijeniti bodove za tu nagradu.
+- **Tada:** transakcija pada s porukom `"Nedovoljno bodova za ovu nagradu"`.
 
-**K10. Nema zalihe**
-- Zadano: nagrada ima zalihu 0, član ima dovoljno bodova.
-- Kada: član pokuša zamijeniti bodove za tu nagradu.
-- Tada: transakcija pada s porukom "Nagrade nema na zalihi".
+### K10. Nema zalihe
+- **Zadano:** nagrada ima zalihu 0, član ima dovoljno bodova.
+- **Kada:** član pokuša zamijeniti bodove za tu nagradu.
+- **Tada:** transakcija pada s porukom `"Nagrade nema na zalihi"`.
 
-**K11. Nagrada nije dostupna**
-- Zadano: nagrada je deaktivirana.
-- Kada: član pokuša zamijeniti bodove za tu nagradu.
-- Tada: transakcija pada s porukom "Nagrada nije dostupna".
+### K11. Nagrada nije dostupna
+- **Zadano:** nagrada je deaktivirana.
+- **Kada:** član pokuša zamijeniti bodove za tu nagradu.
+- **Tada:** transakcija pada s porukom `"Nagrada nije dostupna"`.
 
-**K12. Članarina jednom godišnje po adresi**
-- Zadano: adresa je u tekućoj kalendarskoj godini već kupila besplatnu članarinu (neovisno o tome je li kupnja preuzeta, istekla ili čeka preuzimanje).
-- Kada: ta adresa pokuša ponovno kupiti besplatnu članarinu u istoj kalendarskoj godini.
-- Tada: transakcija pada s porukom "Besplatna clanarina vec je iskoristena ove godine".
-- Zadano: adresa je kupila članarinu 31. prosinca.
-- Kada: ista adresa kupi članarinu 1. siječnja iduće godine.
-- Tada: kupnja uspijeva.
+### K12. Članarina jednom godišnje po adresi
+- **Zadano:** adresa je u tekućoj kalendarskoj godini već kupila besplatnu članarinu (neovisno o tome je li kupnja preuzeta, istekla ili čeka preuzimanje).
+- **Kada:** ta adresa pokuša ponovno kupiti besplatnu članarinu u istoj kalendarskoj godini.
+- **Tada:** transakcija pada s porukom `"Besplatna clanarina vec je iskoristena ove godine"`.
+- **Zadano:** adresa je kupila članarinu 31. prosinca.
+- **Kada:** ista adresa kupi članarinu 1. siječnja iduće godine.
+- **Tada:** kupnja uspijeva.
 
-**K13. Više nagrada u jednom danu**
-- Zadano: član ima dovoljno bodova za članarinu, kavu i proteinsku čokoladicu, sve su na zalihi i aktivne.
-- Kada: član isti dan zamijeni bodove za sve tri nagrade.
-- Tada: sve tri zamjene uspiju i bodovi se spale u zbroju njihovih cijena.
+### K13. Više nagrada u jednom danu
+- **Zadano:** član ima dovoljno bodova za članarinu, kavu i proteinsku čokoladicu, sve su na zalihi i aktivne.
+- **Kada:** član isti dan zamijeni bodove za sve tri nagrade.
+- **Tada:** sve tri zamjene uspiju i bodovi se spale u zbroju njihovih cijena.
 
-**K14. Uspješno preuzimanje**
-- Zadano: kupnja ima status kupljena i rok od 30 dana nije istekao.
-- Kada: administrator unese kod kupnje i adresu člana koji je izvršio kupnju.
-- Tada: kupnja ima status preuzeta i emitiran je događaj s kodom, članom i administratorom.
-- Kada: vlasnik (umjesto administratora) unese kod i adresu člana druge takve kupnje.
-- Tada: kupnja ima status preuzeta i emitiran je događaj s kodom, članom i adresom vlasnika.
+### K14. Uspješno preuzimanje
+- **Zadano:** kupnja ima status kupljena i rok od 30 dana nije istekao.
+- **Kada:** administrator unese kod kupnje i adresu člana koji je izvršio kupnju.
+- **Tada:** kupnja ima status preuzeta i emitiran je događaj s kodom, članom i administratorom.
+- **Kada:** vlasnik (umjesto administratora) unese kod i adresu člana druge takve kupnje.
+- **Tada:** kupnja ima status preuzeta i emitiran je događaj s kodom, članom i adresom vlasnika.
 
-**K15. Istekao ili već preuzet kod**
-- Zadano: kupnja je istekla ili je već preuzeta.
-- Kada: administrator unese kod kupnje i adresu člana kupnje.
-- Tada: transakcija pada s porukom "Kod je istekao ili je vec preuzet".
-- Zadano: kupnja je stara 31 dan, a F14 nije pozvan pa je status još kupljena.
-- Kada: administrator unese ispravan kod i adresu člana.
-- Tada: transakcija pada s porukom "Kod je istekao ili je vec preuzet", a status ostaje kupljena.
+### K15. Istekao ili već preuzet kod
+- **Zadano:** kupnja je istekla ili je već preuzeta.
+- **Kada:** administrator unese kod kupnje i adresu člana kupnje.
+- **Tada:** transakcija pada s porukom `"Kod je istekao ili je vec preuzet"`.
+- **Zadano:** kupnja je stara 31 dan, a F14 nije pozvan pa je status još kupljena.
+- **Kada:** administrator unese ispravan kod i adresu člana.
+- **Tada:** transakcija pada s porukom `"Kod je istekao ili je vec preuzet"`, a status ostaje kupljena.
 
-**K16. Preuzimanje bez ovlasti**
-- Zadano: pozivatelj nije vlasnik ni administrator, kupnja ima status kupljena.
-- Kada: pozivatelj pokuša označiti preuzimanje.
-- Tada: transakcija pada s porukom "Samo vlasnik ili administrator smiju oznaciti preuzimanje", a status ostaje kupljena.
+### K16. Preuzimanje bez ovlasti
+- **Zadano:** pozivatelj nije vlasnik ni administrator, kupnja ima status kupljena.
+- **Kada:** pozivatelj pokuša označiti preuzimanje.
+- **Tada:** transakcija pada s porukom `"Samo vlasnik ili administrator smiju oznaciti preuzimanje"`, a status ostaje kupljena.
 
-**K17. Preuzimanje s pogrešnom adresom člana**
-- Zadano: kupnju s kodom X izvršio je član A, a status kupnje je kupljena i rok nije istekao.
-- Kada: administrator unese kod X i adresu člana B (B ≠ A).
-- Tada: transakcija pada s porukom "Kod ne pripada navedenom clanu", a kupnja ostaje u statusu kupljena.
+### K17. Preuzimanje s pogrešnom adresom člana
+- **Zadano:** kupnju s kodom X izvršio je član A, a status kupnje je kupljena i rok nije istekao.
+- **Kada:** administrator unese kod X i adresu člana B (B ≠ A).
+- **Tada:** transakcija pada s porukom `"Kod ne pripada navedenom clanu"`, a kupnja ostaje u statusu kupljena.
 
-**K18. Istek nepreuzete kupnje**
-- Zadano: kupnja nije preuzeta, prošlo je 30 dana, a bodovi su bili spaljeni.
-- Kada: vlasnik ili administrator pozove F14 za tu kupnju.
-- Tada: status kupnje je istekla, zaliha nagrade veća je za 1, bodovi člana nisu vraćeni, a za članarinu adresa ne smije ponovno kupiti u istoj kalendarskoj godini.
+### K18. Istek nepreuzete kupnje
+- **Zadano:** kupnja nije preuzeta, prošlo je 30 dana, a bodovi su bili spaljeni.
+- **Kada:** vlasnik ili administrator pozove F14 za tu kupnju.
+- **Tada:** status kupnje je istekla, zaliha nagrade veća je za 1, bodovi člana nisu vraćeni, a za članarinu adresa ne smije ponovno kupiti u istoj kalendarskoj godini.
 
-**K19. Neispravan ili neovlašten poziv F14**
-- Zadano: kupnja ima status preuzeta, zaliha nagrade je Z.
-- Kada: vlasnik ili administrator pozove F14 za tu kupnju.
-- Tada: transakcija pada s porukom "Kupnja nije istekla ili je vec obradena", a zaliha ostaje Z.
-- Zadano: kupnja je već zapisana kao istekla.
-- Kada: F14 se pozove ponovno.
-- Tada: transakcija pada s istom porukom, a zaliha se ne mijenja.
-- Zadano: nepreuzeta kupnja stara 29 dana.
-- Kada: F14 se pozove.
-- Tada: transakcija pada s istom porukom.
-- Zadano: pozivatelj nije vlasnik ni administrator.
-- Kada: pozove F14.
-- Tada: transakcija pada s porukom "Samo vlasnik ili administrator smiju zabiljeziti istek".
+### K19. Neispravan ili neovlašten poziv F14
+- **Zadano:** kupnja ima status preuzeta, zaliha nagrade je Z.
+- **Kada:** vlasnik ili administrator pozove F14 za tu kupnju.
+- **Tada:** transakcija pada s porukom `"Kupnja nije istekla ili je vec obradena"`, a zaliha ostaje Z.
+- **Zadano:** kupnja je već zapisana kao istekla.
+- **Kada:** F14 se pozove ponovno.
+- **Tada:** transakcija pada s istom porukom, a zaliha se ne mijenja.
+- **Zadano:** nepreuzeta kupnja stara 29 dana.
+- **Kada:** F14 se pozove.
+- **Tada:** transakcija pada s istom porukom.
+- **Zadano:** pozivatelj nije vlasnik ni administrator.
+- **Kada:** pozove F14.
+- **Tada:** transakcija pada s porukom `"Samo vlasnik ili administrator smiju zabiljeziti istek"`.
 
-**K20. Nova cijena samo za buduće kupnje**
-- Zadano: član ima kupnju plaćenu po staroj cijeni.
-- Kada: vlasnik promijeni cijenu nagrade.
-- Tada: postojeća kupnja ostaje nepromijenjena, a nova cijena vrijedi samo za kupnje nakon promjene.
+### K20. Nova cijena samo za buduće kupnje
+- **Zadano:** član ima kupnju plaćenu po staroj cijeni.
+- **Kada:** vlasnik promijeni cijenu nagrade.
+- **Tada:** postojeća kupnja ostaje nepromijenjena, a nova cijena vrijedi samo za kupnje nakon promjene.
 
-**K21. Deaktivirana nagrada i postojeće kupnje**
-- Zadano: član ima kupnju sa statusom kupljena, a vlasnik je nakon toga deaktivirao nagradu.
-- Kada: administrator unese ispravan kod i adresu člana prije isteka roka.
-- Tada: preuzimanje uspijeva.
-- Zadano: ista situacija, ali kupnja je istekla.
-- Kada: vlasnik ili administrator pozove F14.
-- Tada: zaliha deaktivirane nagrade veća je za 1.
+### K21. Deaktivirana nagrada i postojeće kupnje
+- **Zadano:** član ima kupnju sa statusom kupljena, a vlasnik je nakon toga deaktivirao nagradu.
+- **Kada:** administrator unese ispravan kod i adresu člana prije isteka roka.
+- **Tada:** preuzimanje uspijeva.
+- **Zadano:** ista situacija, ali kupnja je istekla.
+- **Kada:** vlasnik ili administrator pozove F14.
+- **Tada:** zaliha deaktivirane nagrade veća je za 1.
 
-**K22. Izmjena bez ovlasti**
-- Zadano: pozivatelj nije vlasnik.
-- Kada: pozivatelj pokuša dodati ili izmijeniti nagradu, ili dodati ili ukloniti administratora.
-- Tada: transakcija pada s porukom "Samo vlasnik smije obaviti ovu radnju".
-- Zadano: pozivatelj je administrator.
-- Kada: pokuša ukloniti vlasnika ili drugog administratora.
-- Tada: transakcija pada s istom porukom.
+### K22. Izmjena bez ovlasti
+- **Zadano:** pozivatelj nije vlasnik.
+- **Kada:** pozivatelj pokuša dodati ili izmijeniti nagradu, ili dodati ili ukloniti administratora.
+- **Tada:** transakcija pada s porukom `"Samo vlasnik smije obaviti ovu radnju"`.
+- **Zadano:** pozivatelj je administrator.
+- **Kada:** pokuša ukloniti vlasnika ili drugog administratora.
+- **Tada:** transakcija pada s istom porukom.
 
-**K23. Blokada tijekom prijenosa**
-- Zadano: prijenos vlasništva je u tijeku.
-- Kada: vlasnik pokuša dodati ili ukloniti administratora.
-- Tada: transakcija pada s porukom "ovu radnju nije moguce obaviti dok je prijenos vlasnistva u tijeku".
-- Kada: administrator (nije vlasnik) pokuša isto.
-- Tada: transakcija pada s porukom "Samo vlasnik smije obaviti ovu radnju" (ovlast se provjerava prije blokade).
-- Kada: vlasnik doda ili izmijeni nagradu (F6, F7).
-- Tada: radnja uspijeva.
+### K23. Blokada tijekom prijenosa
+- **Zadano:** prijenos vlasništva je u tijeku.
+- **Kada:** vlasnik pokuša dodati ili ukloniti administratora.
+- **Tada:** transakcija pada s porukom `"ovu radnju nije moguce obaviti dok je prijenos vlasnistva u tijeku"`.
+- **Kada:** administrator (nije vlasnik) pokuša isto.
+- **Tada:** transakcija pada s porukom `"Samo vlasnik smije obaviti ovu radnju"` (ovlast se provjerava prije blokade).
+- **Kada:** vlasnik doda ili izmijeni nagradu (F6, F7).
+- **Tada:** radnja uspijeva.
 
-**K24. Valjanost administratora (F4, F5)**
-- Zadano: prijenos nije u tijeku.
-- Kada: vlasnik pozove F4 s nultom adresom ili adresom ugovora.
-- Tada: transakcija pada s porukom "Adresa nije valjana za ovu radnju".
-- Kada: vlasnik pozove F4 s adresom vlasnika.
-- Tada: transakcija pada s porukom "Vlasnik ne moze biti administrator".
-- Kada: vlasnik pozove F4 s adresom koja je već administrator.
-- Tada: transakcija pada s porukom "Adresa je vec administrator".
-- Kada: vlasnik pozove F5 s adresom koja nije administrator.
-- Tada: transakcija pada s porukom "Adresa nije administrator".
+### K24. Valjanost administratora (F4, F5)
+- **Zadano:** prijenos nije u tijeku.
+- **Kada:** vlasnik pozove F4 s nultom adresom ili adresom ugovora.
+- **Tada:** transakcija pada s porukom `"Adresa nije valjana za ovu radnju"`.
+- **Kada:** vlasnik pozove F4 s adresom vlasnika.
+- **Tada:** transakcija pada s porukom `"Vlasnik ne moze biti administrator"`.
+- **Kada:** vlasnik pozove F4 s adresom koja je već administrator.
+- **Tada:** transakcija pada s porukom `"Adresa je vec administrator"`.
+- **Kada:** vlasnik pozove F5 s adresom koja nije administrator.
+- **Tada:** transakcija pada s porukom `"Adresa nije administrator"`.
 
-**K25. Nevaljani ulazi (F6, F7, F8, F12, F13, F14)**
-- Kada: vlasnik pozove F6 s praznim nazivom.
-- Tada: pada s porukom "Naziv nagrade ne smije biti prazan".
-- Kada: vlasnik pozove F6 s cijenom 0.
-- Tada: pada s porukom "Cijena mora biti veca od nule".
-- Kada: vlasnik pozove F7 s novom cijenom 0 i količinom 5 (status 0).
-- Tada: poziv ne pada, cijena nagrade ostaje nepromijenjena (0 znači "bez promjene cijene"), a zaliha je veća za 5.
-- Kada: vlasnik pozove F6 s početnom zalihom 0.
-- Tada: pada s porukom "Pocetna zaliha mora biti veca od nule".
-- Kada: vlasnik pozove F7 ili član pozove F12 s identifikatorom nagrade koji ne postoji.
-- Tada: pada s porukom "Nagrada ne postoji".
-- Kada: administrator pozove F13, ili vlasnik ili administrator pozove F14, s kodom koji ne postoji.
-- Tada: pada s porukom "Kod ne postoji".
-- Kada: administrator pozove F8 s nultom adresom ili adresom ugovora kao novim vlasnikom.
-- Tada: pada s porukom "Adresa nije valjana za ovu radnju".
+### K25. Nevaljani ulazi (F6, F7, F8, F12, F13, F14)
+- **Zadano:** pozivatelj je vlasnik.
+- **Kada:** vlasnik pozove F6 s praznim nazivom.
+- **Tada:** pada s porukom `"Naziv nagrade ne smije biti prazan"`.
+- **Kada:** vlasnik pozove F6 s cijenom 0.
+- **Tada:** pada s porukom `"Cijena mora biti veca od nule"`.
+- **Kada:** vlasnik pozove F6 s početnom zalihom 0.
+- **Tada:** pada s porukom `"Pocetna zaliha mora biti veca od nule"`.
+- **Zadano:** nagrada R postoji, cijena P, zaliha Z.
+- **Kada:** vlasnik pozove F7 s novom cijenom 0 i količinom 5 (status 0).
+- **Tada:** poziv ne pada, cijena nagrade ostaje P (0 znači "bez promjene cijene"), a zaliha je Z + 5.
+- **Zadano:** nagrada s tim identifikatorom ne postoji.
+- **Kada:** vlasnik pozove F7 ili član pozove F12 s tim identifikatorom.
+- **Tada:** pada s porukom `"Nagrada ne postoji"`.
+- **Zadano:** kupnja s tim kodom ne postoji.
+- **Kada:** administrator pozove F13, ili vlasnik ili administrator pozove F14, s tim kodom.
+- **Tada:** pada s porukom `"Kod ne postoji"`.
+- **Zadano:** pozivatelj je administrator, prijenos vlasništva nije u tijeku.
+- **Kada:** administrator pozove F8 s nultom adresom ili adresom ugovora kao novim vlasnikom.
+- **Tada:** pada s porukom `"Adresa nije valjana za ovu radnju"`.
 
-**K26. Uspješan prijenos vlasništva (većina)**
-- Zadano: vlasnik je V, postoje 3 administratora (A1, A2, A3), A1 je pokrenuo prijenos na adresu N (time je automatski suglasan, broj suglasnosti je 1), A2 je dao suglasnost pozivom F9 (broj suglasnosti je 2), prošlo je najmanje 24 sata i manje od 7 dana.
-- Kada: N prihvati prijenos.
-- Tada: owner == N, prijenos više nije u tijeku, suglasnosti su obrisane, isAdmin(V) == true, broj administratora je 4 i emitiran je događaj `OwnershipTransferAccepted(V, N)`.
-- Zadano: ista situacija, ali je N bio u skupu administratora (4 administratora: A1, A2, A3, N; suglasni A1, A2, A3).
-- Kada: N prihvati prijenos.
-- Tada: isAdmin(N) == false, isAdmin(V) == true, broj administratora je 4 i sljedeći prijenos ne traži suglasnost od N.
+### K26. Uspješan prijenos vlasništva (većina)
+- **Zadano:** vlasnik je V, postoje 3 administratora (A1, A2, A3), A1 je pokrenuo prijenos na adresu N (time je automatski suglasan, broj suglasnosti je 1), A2 je dao suglasnost pozivom F9 (broj suglasnosti je 2), prošlo je najmanje 24 sata i manje od 7 dana.
+- **Kada:** N prihvati prijenos.
+- **Tada:** owner == N, prijenos više nije u tijeku (N odmah smije dodati administratora), isAdmin(V), isAdmin(A1), isAdmin(A2) i isAdmin(A3) su true (4 administratora) i emitiran je događaj `OwnershipTransferAccepted(V, N)`. Suglasnosti su obrisane: kad N pokrene novi prijenos, A2 ponovno daje suglasnost i emitira se `OwnershipTransferApproved(A2)`.
+- **Zadano:** ista situacija, ali je N bio u skupu administratora (4 administratora: A1, A2, A3, N; suglasni A1, A2, A3).
+- **Kada:** N prihvati prijenos.
+- **Tada:** isAdmin(N) == false, emitiran je `AdminRemoved(N)`, isAdmin(V), isAdmin(A1), isAdmin(A2) i isAdmin(A3) su true (4 administratora), a sljedeći prijenos ne traži suglasnost od N: kad N pokrene novi prijenos, poziv F9 s adrese N pada s porukom `"Samo administrator smije dati suglasnost"`.
 
-**K27. Prijenos vlasništva nije valjan**
-- Zadano: postoji 5 administratora, A1 je pokrenuo prijenos (automatski suglasan), a od ostalih je samo A2 dao suglasnost (broj suglasnosti je 2, a 2 × 2 = 4 nije veće od 5); prošlo je više od 24 sata i manje od 7 dana.
-- Kada: novi vlasnik pokuša prihvatiti prijenos.
-- Tada: transakcija pada s porukom "Prijenos vlasnistva nije valjan ili je istekao".
-- Zadano: prošlo je 7 dana ili više, a većina je dala suglasnost.
-- Kada: novi vlasnik pokuša prihvatiti prijenos.
-- Tada: transakcija pada s istom porukom.
+### K27. Prijenos vlasništva nije valjan
+- **Zadano:** postoji 5 administratora, A1 je pokrenuo prijenos (automatski suglasan), a od ostalih je samo A2 dao suglasnost (broj suglasnosti je 2, a 2 × 2 = 4 nije veće od 5); prošlo je više od 24 sata i manje od 7 dana.
+- **Kada:** novi vlasnik pokuša prihvatiti prijenos.
+- **Tada:** transakcija pada s porukom `"Prijenos vlasnistva nije valjan ili je istekao"`.
+- **Zadano:** prošlo je 7 dana ili više, a većina je dala suglasnost.
+- **Kada:** novi vlasnik pokuša prihvatiti prijenos.
+- **Tada:** transakcija pada s istom porukom.
 
-**K28. Prerano prihvaćanje i prihvaćanje s krive adrese**
-- Zadano: većina administratora dala je suglasnost, a od pokretanja prijenosa nije prošlo 24 sata.
-- Kada: imenovani novi vlasnik pokuša prihvatiti prijenos.
-- Tada: transakcija pada s porukom "Prijenos vlasnistva jos nije moguce prihvatiti".
-- Zadano: prijenos je valjan i prošlo je više od 24 sata.
-- Kada: adresa koja nije imenovani novi vlasnik pokuša prihvatiti prijenos.
-- Tada: transakcija pada s porukom "Samo imenovani novi vlasnik smije prihvatiti prijenos".
+### K28. Prerano prihvaćanje i prihvaćanje s krive adrese
+- **Zadano:** većina administratora dala je suglasnost, a od pokretanja prijenosa nije prošlo 24 sata.
+- **Kada:** imenovani novi vlasnik pokuša prihvatiti prijenos.
+- **Tada:** transakcija pada s porukom `"Prijenos vlasnistva jos nije moguce prihvatiti"`.
+- **Zadano:** prijenos je valjan i prošlo je više od 24 sata.
+- **Kada:** adresa koja nije imenovani novi vlasnik pokuša prihvatiti prijenos.
+- **Tada:** transakcija pada s porukom `"Samo imenovani novi vlasnik smije prihvatiti prijenos"`.
 
-**K29. Otkazivanje prijenosa**
-- Zadano: prijenos je u tijeku, a novi vlasnik ga nije prihvatio.
-- Kada: vlasnik otkaže prijenos.
-- Tada: prijenos više nije u tijeku i vlasnik može ponovno dodavati i uklanjati administratore.
+### K29. Otkazivanje prijenosa
+- **Zadano:** prijenos je u tijeku, a novi vlasnik ga nije prihvatio.
+- **Kada:** vlasnik otkaže prijenos.
+- **Tada:** prijenos više nije u tijeku i vlasnik može ponovno dodavati i uklanjati administratore.
 
-**K30. Razdoblje hlađenja nakon otkazivanja**
-- Zadano: vlasnik je otkazao prijenos u trenutku T.
-- Kada: administrator pokuša pokrenuti novi prijenos u trenutku manjem od T + 7 dana.
-- Tada: transakcija pada s porukom "Novi prijenos vlasnistva nije moguce pokrenuti prije isteka razdoblja hladjenja".
-- Kada: administrator pokrene novi prijenos u trenutku T + 7 dana ili kasnije.
-- Tada: prijenos je uspješno pokrenut.
+### K30. Razdoblje hlađenja nakon otkazivanja
+- **Zadano:** vlasnik je otkazao prijenos u trenutku T.
+- **Kada:** administrator pokuša pokrenuti novi prijenos u trenutku manjem od T + 7 dana.
+- **Tada:** transakcija pada s porukom `"Novi prijenos vlasnistva nije moguce pokrenuti prije isteka razdoblja hladjenja"`.
+- **Kada:** administrator pokrene novi prijenos u trenutku T + 7 dana ili kasnije.
+- **Tada:** prijenos je uspješno pokrenut.
 
-**K31. Uklanjanje administratora odmah nakon otkazivanja**
-- Zadano: administrator A je pokrenuo prijenos, a vlasnik ga je otkazao.
-- Kada: vlasnik u idućoj transakciji pozove F5 za administratora A.
-- Tada: A više nije administrator, a A ne može pokrenuti novi prijenos (pada s porukom "Samo vlasnik ili administrator smiju pokrenuti prijenos vlasnistva").
+### K31. Uklanjanje administratora odmah nakon otkazivanja
+- **Zadano:** administrator A je pokrenuo prijenos, a vlasnik ga je otkazao.
+- **Kada:** vlasnik u idućoj transakciji pozove F5 za administratora A.
+- **Tada:** A više nije administrator, a A ne može pokrenuti novi prijenos (pada s porukom `"Samo vlasnik ili administrator smiju pokrenuti prijenos vlasnistva"`).
 
-**K32. Istekao prijenos ne blokira upravljanje administratorima**
-- Zadano: prijenos je pokrenut prije 7 dana ili više i nije prihvaćen ni otkazan.
-- Kada: vlasnik pozove F4 ili F5.
-- Tada: radnja uspijeva.
+### K32. Istekao prijenos ne blokira upravljanje administratorima
+- **Zadano:** prijenos je pokrenut prije 7 dana ili više i nije prihvaćen ni otkazan.
+- **Kada:** vlasnik pozove F4 ili F5.
+- **Tada:** radnja uspijeva.
 
-**K33. Novi prijenos nakon isteka starog**
-- Zadano: prijenos je istekao, a većina administratora bila je dala suglasnost za njega.
-- Kada: administrator pokrene novi prijenos.
-- Tada: prijenos je pokrenut bez ijedne suglasnosti iz starog prijenosa (broj suglasnosti je 1, samo administrator koji je pokrenuo novi prijenos), a novi vlasnik ga ne može prihvatiti dok većina administratora ponovno ne da suglasnost.
+### K33. Novi prijenos nakon isteka starog
+- **Zadano:** prijenos je istekao, a većina administratora bila je dala suglasnost za njega.
+- **Kada:** administrator pokrene novi prijenos.
+- **Tada:** prijenos je pokrenut bez ijedne suglasnosti iz starog prijenosa (broj suglasnosti je 1, samo administrator koji je pokrenuo novi prijenos), a novi vlasnik ga ne može prihvatiti dok većina administratora ponovno ne da suglasnost.
 
-**K34. Neovlašteni i neispravni pozivi F8, F9, F11**
-- Kada: pozivatelj koji nije vlasnik ni administrator pozove F8.
-- Tada: pada s porukom "Samo vlasnik ili administrator smiju pokrenuti prijenos vlasnistva".
-- Zadano: prijenos je u tijeku.
-- Kada: administrator pozove F8.
-- Tada: pada s porukom "Prijenos vlasnistva je vec u tijeku".
-- Kada: pozivatelj koji nije administrator pozove F9.
-- Tada: pada s porukom "Samo administrator smije dati suglasnost".
-- Zadano: administrator je već dao suglasnost.
-- Kada: isti administrator ponovno pozove F9.
-- Tada: poziv ne pada, a broj suglasnosti se ne mijenja.
-- Kada: pozivatelj koji nije vlasnik pozove F11.
-- Tada: pada s porukom "Samo vlasnik smije obaviti ovu radnju".
+### K34. Neovlašteni i neispravni pozivi F8, F9, F11
+- **Zadano:** pozivatelj nije vlasnik ni administrator.
+- **Kada:** pozivatelj koji nije vlasnik ni administrator pozove F8.
+- **Tada:** pada s porukom `"Samo vlasnik ili administrator smiju pokrenuti prijenos vlasnistva"`.
+- **Zadano:** prijenos je u tijeku.
+- **Kada:** administrator pozove F8.
+- **Tada:** pada s porukom `"Prijenos vlasnistva je vec u tijeku"`.
+- **Kada:** pozivatelj koji nije administrator pozove F9.
+- **Tada:** pada s porukom `"Samo administrator smije dati suglasnost"`.
+- **Zadano:** administrator je već dao suglasnost.
+- **Kada:** isti administrator ponovno pozove F9.
+- **Tada:** poziv ne pada, a broj suglasnosti se ne mijenja.
+- **Kada:** pozivatelj koji nije vlasnik pozove F11.
+- **Tada:** pada s porukom `"Samo vlasnik smije obaviti ovu radnju"`.
 
-**K35. Granice rokova i otkazivanje bez prijenosa**
-- Zadano: većina administratora suglasna je s prijenosom pokrenutim u trenutku S.
-- Kada: novi vlasnik prihvati u S + 24 sata − 1 s.
-- Tada: pada s porukom "Prijenos vlasnistva jos nije moguce prihvatiti".
-- Kada: novi vlasnik prihvati u S + 24 sata.
-- Tada: prihvaćanje uspijeva.
-- Kada: novi vlasnik prihvati u S + 7 dana − 1 s.
-- Tada: prihvaćanje uspijeva.
-- Kada: novi vlasnik prihvati u S + 7 dana.
-- Tada: pada s porukom "Prijenos vlasnistva nije valjan ili je istekao".
-- Zadano: kupnja je izvršena u trenutku P, status kupljena.
-- Kada: administrator označi preuzimanje u P + 30 dana − 1 s.
-- Tada: preuzimanje uspijeva.
-- Kada: administrator označi preuzimanje u P + 30 dana.
-- Tada: pada s porukom "Kod je istekao ili je vec preuzet", a F14 u tom trenutku uspijeva.
-- Zadano: prijenos je istekao ili nikad nije pokrenut.
-- Kada: vlasnik pozove F11.
-- Tada: pada s porukom "Nema prijenosa u tijeku", a vrijeme zadnjeg otkazivanja ostaje nepromijenjeno (razdoblje hlađenja se ne pokreće).
+### K35. Granice rokova i otkazivanje bez prijenosa
+- **Zadano:** većina administratora suglasna je s prijenosom pokrenutim u trenutku S.
+- **Kada:** novi vlasnik prihvati u S + 24 sata − 1 s.
+- **Tada:** pada s porukom `"Prijenos vlasnistva jos nije moguce prihvatiti"`.
+- **Kada:** novi vlasnik prihvati u S + 24 sata.
+- **Tada:** prihvaćanje uspijeva.
+- **Kada:** novi vlasnik prihvati u S + 7 dana − 1 s.
+- **Tada:** prihvaćanje uspijeva.
+- **Kada:** novi vlasnik prihvati u S + 7 dana.
+- **Tada:** pada s porukom `"Prijenos vlasnistva nije valjan ili je istekao"`.
+- **Zadano:** kupnja je izvršena u trenutku P, status kupljena.
+- **Kada:** administrator označi preuzimanje u P + 30 dana − 1 s.
+- **Tada:** preuzimanje uspijeva.
+- **Kada:** administrator označi preuzimanje u P + 30 dana.
+- **Tada:** pada s porukom `"Kod je istekao ili je vec preuzet"`, a F14 u tom trenutku uspijeva.
+- **Zadano:** prijenos je istekao ili nikad nije pokrenut.
+- **Kada:** vlasnik pozove F11.
+- **Tada:** pada s porukom `"Nema prijenosa u tijeku"`, a vrijeme zadnjeg otkazivanja ostaje nepromijenjeno (razdoblje hlađenja se ne pokreće).
 
-**K36. Čitanje podataka (F15)**
-- Zadano: token je upravo objavljen s adrese V.
-- Kada: bilo tko pozove name, symbol, decimals, totalSupply, owner, isAdmin(V) i module.
-- Tada: name == "Jacina", symbol == "JCN", decimals == 0, totalSupply == 0, owner == V, isAdmin(V) == false, module == 0x0.
-- Zadano: modul je upravo objavljen s adresom tokena T.
-- Kada: bilo tko pozove token i rewardCount.
-- Tada: token == T, rewardCount == 0.
-- Kada: bilo tko pozove getReward(0) ili getPurchase(1).
-- Tada: pada s porukom "Nagrada ne postoji", odnosno "Kod ne postoji".
-- Zadano: vlasnik je dodao nagradu "Kava" s cijenom 20, zalihom 5 i isMembership false, a addReward je vratio identifikator R; član ima 30 bodova i zamijenio ih je za tu nagradu, a kupnja je dobila kod C.
-- Kada: bilo tko pozove rewardCount, getReward(R) i getPurchase(C).
-- Tada: rewardCount == 1; getReward(R) vraća naziv "Kava", cijenu 20, zalihu 4, active true i isMembership false; getPurchase(C) vraća člana, rewardId R, pricePaid 20, expiresAt == purchasedAt + 30 dana i status Bought.
+### K36. Čitanje podataka (F15)
+- **Zadano:** token je upravo objavljen s adrese V.
+- **Kada:** bilo tko pozove name, symbol, decimals, totalSupply, owner, isAdmin(V) i module.
+- **Tada:** name == "Jacina", symbol == "JCN", decimals == 0, totalSupply == 0, owner == V, isAdmin(V) == false, module == 0x0.
+- **Zadano:** modul je upravo objavljen s adresom tokena T.
+- **Kada:** bilo tko pozove token i rewardCount.
+- **Tada:** token == T, rewardCount == 0.
+- **Kada:** bilo tko pozove getReward(0) ili getPurchase(1).
+- **Tada:** pada s porukom `"Nagrada ne postoji"`, odnosno `"Kod ne postoji"`.
+- **Zadano:** vlasnik je dodao nagradu "Kava" s cijenom 20, zalihom 5 i isMembership false, a addReward je vratio identifikator R; član ima 30 bodova i zamijenio ih je za tu nagradu, a kupnja je dobila kod C.
+- **Kada:** bilo tko pozove rewardCount, getReward(R) i getPurchase(C).
+- **Tada:** rewardCount == 1; getReward(R) vraća naziv "Kava", cijenu 20, zalihu 4, active true i isMembership false; getPurchase(C) vraća člana, rewardId R, pricePaid 20, expiresAt == purchasedAt + 30 dana i status Bought.
 
-**K37. Izravna promjena vlasništva je zabranjena (F17)**
-- Zadano: vlasnik je V.
-- Kada: V pozove `transferOwnership(N)` ili `renounceOwnership()`.
-- Tada: transakcija pada s porukom "Vlasnistvo se prenosi samo preko prijenosa vlasnistva", a owner == V.
-- Kada: adresa koja nije vlasnik pozove iste funkcije.
-- Tada: transakcija pada s istom porukom, a owner == V.
+### K37. Izravna promjena vlasništva je zabranjena (F17)
+- **Zadano:** vlasnik je V.
+- **Kada:** V pozove `transferOwnership(N)` ili `renounceOwnership()`.
+- **Tada:** transakcija pada s porukom `"Vlasnistvo se prenosi samo preko prijenosa vlasnistva"`, a owner == V.
+- **Kada:** adresa koja nije vlasnik pozove iste funkcije.
+- **Tada:** transakcija pada s istom porukom, a owner == V.
 
-**K38. Uspješna evidencija člana (F16)**
-- Zadano: adresa C nije evidentirana (isMember(C) == false).
-- Kada: vlasnik ili administrator pozove `registerMember(C)`.
-- Tada: isMember(C) == true i emitiran je događaj `MemberRegistered(C, pozivatelj)`.
-- Zadano: administrator A nije evidentiran.
-- Kada: vlasnik ili drugi administrator pozove `registerMember(A)`.
-- Tada: isMember(A) == true (administrator smije biti član).
+### K38. Uspješna evidencija člana (F16)
+- **Zadano:** adresa C nije evidentirana (isMember(C) == false).
+- **Kada:** vlasnik ili administrator pozove `registerMember(C)`.
+- **Tada:** isMember(C) == true i emitiran je događaj `MemberRegistered(C, pozivatelj)`.
+- **Zadano:** administrator A nije evidentiran.
+- **Kada:** vlasnik ili drugi administrator pozove `registerMember(A)`.
+- **Tada:** isMember(A) == true (administrator smije biti član).
 
-**K39. Neuspješna evidencija člana (F16)**
-- Zadano: pozivatelj nije vlasnik ni administrator.
-- Kada: pozove `registerMember(C)`.
-- Tada: pada s porukom "Samo vlasnik ili administrator smiju evidentirati clanove", a isMember(C) == false.
-- Kada: administrator pozove `registerMember` s nultom adresom ili adresom ugovora.
-- Tada: pada s porukom "Adresa nije valjana za ovu radnju".
-- Zadano: administrator A (ili vlasnik) nije evidentiran.
-- Kada: A pozove `registerMember(A)`.
-- Tada: pada s porukom "Nije dozvoljeno evidentirati samoga sebe", a isMember(A) == false.
-- Zadano: C je već evidentiran.
-- Kada: administrator ponovno pozove `registerMember(C)`.
-- Tada: pada s porukom "Clan je vec evidentiran", a isMember(C) == true.
+### K39. Neuspješna evidencija člana (F16)
+- **Zadano:** pozivatelj nije vlasnik ni administrator.
+- **Kada:** pozove `registerMember(C)`.
+- **Tada:** pada s porukom `"Samo vlasnik ili administrator smiju evidentirati clanove"`, a isMember(C) == false.
+- **Kada:** administrator pozove `registerMember` s nultom adresom ili adresom ugovora.
+- **Tada:** pada s porukom `"Adresa nije valjana za ovu radnju"`.
+- **Zadano:** administrator A (ili vlasnik) nije evidentiran.
+- **Kada:** A pozove `registerMember(A)`.
+- **Tada:** pada s porukom `"Nije dozvoljeno evidentirati samoga sebe"`, a isMember(A) == false.
+- **Zadano:** C je već evidentiran.
+- **Kada:** administrator ponovno pozove `registerMember(C)`.
+- **Tada:** pada s porukom `"Clan je vec evidentiran"`, a isMember(C) == true.
 
-**K40. Izdavanje bodova neevidentiranoj adresi**
-- Zadano: adresa C nije evidentirana, balanceOf(C) == 0, totalSupply == T.
-- Kada: administrator pozove `issuePoints(C)`.
-- Tada: pada s porukom "Clan nije evidentiran", balanceOf(C) == 0 i totalSupply == T.
+### K40. Izdavanje bodova neevidentiranoj adresi
+- **Zadano:** adresa C nije evidentirana, balanceOf(C) == 0, totalSupply == T.
+- **Kada:** administrator pozove `issuePoints(C)`.
+- **Tada:** pada s porukom `"Clan nije evidentiran"`, balanceOf(C) == 0 i totalSupply == T.
 
-**K41. Vlasnik pokreće prijenos (F8)**
-- Zadano: vlasnik je V, postoje 2 administratora, prijenos nije u tijeku i nije u razdoblju hlađenja.
-- Kada: V pozove `initiateOwnershipTransfer(N)`.
-- Tada: prijenos je u tijeku, broj suglasnosti je 0 i emitiran je događaj `OwnershipTransferInitiated(N, V, trenutak)`.
-- Kada: V pozove `initiateOwnershipTransfer(V)`.
-- Tada: pada s porukom "Novi vlasnik ne moze biti trenutni vlasnik", a prijenos nije pokrenut.
-- Zadano: administrator A pokrene prijenos na N.
-- Kada: odmah nakon pokretanja.
-- Tada: broj suglasnosti je 1 (A je automatski suglasan) i emitiran je `OwnershipTransferApproved(A)`.
+### K41. Vlasnik pokreće prijenos (F8)
+- **Zadano:** vlasnik je V, postoje 2 administratora, prijenos nije u tijeku i nije u razdoblju hlađenja.
+- **Kada:** V pozove `initiateOwnershipTransfer(N)`.
+- **Tada:** prijenos je u tijeku, broj suglasnosti je 0 i emitiran je događaj `OwnershipTransferInitiated(N, V, trenutak)`.
+- **Kada:** V pozove `initiateOwnershipTransfer(V)`.
+- **Tada:** pada s porukom `"Novi vlasnik ne moze biti trenutni vlasnik"`, a prijenos nije pokrenut.
+- **Zadano:** administrator A pokrene prijenos na N.
+- **Kada:** odmah nakon pokretanja.
+- **Tada:** broj suglasnosti je 1 (A je automatski suglasan) i emitiran je `OwnershipTransferApproved(A)`.
 
-**K42. Prijenos kad nema administratora**
-- Zadano: broj administratora je 0, vlasnik V pokrenuo je prijenos na N u trenutku S.
-- Kada: N prihvati prijenos u S + 24 sata.
-- Tada: prihvaćanje uspijeva bez ijedne suglasnosti, owner == N, isAdmin(V) == true i broj administratora je 1.
+### K42. Prijenos kad nema administratora
+- **Zadano:** broj administratora je 0, vlasnik V pokrenuo je prijenos na N u trenutku S.
+- **Kada:** N prihvati prijenos u S + 24 sata.
+- **Tada:** prihvaćanje uspijeva bez ijedne suglasnosti, owner == N i isAdmin(V) == true (V je jedini administrator).
+- **Kada:** N pokrene novi prijenos na adresu M i M ga pokuša prihvatiti nakon 24 sata bez suglasnosti V.
+- **Tada:** pada s porukom `"Prijenos vlasnistva nije valjan ili je istekao"` (0 × 2 nije veće od 1).
+- **Kada:** V da suglasnost (F9), a M ponovno pokuša prihvatiti.
+- **Tada:** prihvaćanje uspijeva i owner == M (1 × 2 je veće od 1).
 
-**K43. Događaji administracije (F4, F5, F11)**
-- Kada: vlasnik doda administratora A.
-- Tada: emitiran je događaj `AdminAdded(A)` i isAdmin(A) == true.
-- Kada: vlasnik ukloni administratora A.
-- Tada: emitiran je događaj `AdminRemoved(A)` i isAdmin(A) == false.
-- Zadano: prijenos na N je u tijeku.
-- Kada: vlasnik otkaže prijenos u trenutku T.
-- Tada: emitiran je događaj `OwnershipTransferCancelled(N, T)`.
+### K43. Događaji administracije (F4, F5, F11)
+- **Zadano:** A nije administrator, prijenos vlasništva nije u tijeku.
+- **Kada:** vlasnik doda administratora A.
+- **Tada:** emitiran je događaj `AdminAdded(A)` i isAdmin(A) == true.
+- **Kada:** vlasnik ukloni administratora A.
+- **Tada:** emitiran je događaj `AdminRemoved(A)` i isAdmin(A) == false.
+- **Zadano:** prijenos na N je u tijeku.
+- **Kada:** vlasnik otkaže prijenos u trenutku T.
+- **Tada:** emitiran je događaj `OwnershipTransferCancelled(N, T)`.
 
-**K44. Postavljanje modula (F18)**
-- Zadano: token je objavljen s adrese V, module == 0x0.
-- Kada: V pozove `setModule(M)`.
-- Tada: module == M i emitiran je događaj `ModuleSet(M)`.
+### K44. Postavljanje modula (F18)
+- **Zadano:** token je objavljen s adrese V, module == 0x0.
+- **Kada:** V pozove `setModule(M)`.
+- **Tada:** module == M i emitiran je događaj `ModuleSet(M)`.
 
-**K45. Neuspješno postavljanje modula (F18)**
-- Zadano: module == 0x0.
-- Kada: adresa koja nije vlasnik (npr. administrator) pozove `setModule(M)`.
-- Tada: pada s porukom "Samo vlasnik smije obaviti ovu radnju", a module == 0x0.
-- Kada: vlasnik pozove `setModule` s nultom adresom ili adresom samog tokena.
-- Tada: pada s porukom "Adresa nije valjana za ovu radnju", a module == 0x0.
-- Zadano: module == M.
-- Kada: vlasnik pozove `setModule(M2)`.
-- Tada: pada s porukom "Modul je vec postavljen", a module == M.
+### K45. Neuspješno postavljanje modula (F18)
+- **Zadano:** module == 0x0.
+- **Kada:** adresa koja nije vlasnik (npr. administrator) pozove `setModule(M)`.
+- **Tada:** pada s porukom `"Samo vlasnik smije obaviti ovu radnju"`, a module == 0x0.
+- **Kada:** vlasnik pozove `setModule` s nultom adresom ili adresom samog tokena.
+- **Tada:** pada s porukom `"Adresa nije valjana za ovu radnju"`, a module == 0x0.
+- **Zadano:** module == M.
+- **Kada:** vlasnik pozove `setModule(M2)`.
+- **Tada:** pada s porukom `"Modul je vec postavljen"`, a module == M.
 
-**K46. Spaljivanje bodova smije samo modul (F19)**
-- Zadano: modul je M, član C ima 20 bodova, totalSupply == T.
-- Kada: M pozove `burnForReward(C, 10)`.
-- Tada: balanceOf(C) == 10, totalSupply == T − 10.
-- Kada: vlasnik, administrator ili član pozove `burnForReward(C, 10)`.
-- Tada: pada s porukom "Samo modul smije trositi bodove", a balanceOf(C) i totalSupply ostaju nepromijenjeni.
-- Zadano: modul nije postavljen.
-- Kada: bilo tko pozove `burnForReward(C, 10)`.
-- Tada: pada s porukom "Samo modul smije trositi bodove".
-- Kada: M pozove `burnForReward(C, 0)`.
-- Tada: pada s porukom "Kolicina mora biti veca od nule".
-- Kada: M pozove `burnForReward(C, 30)` dok C ima 20 bodova.
-- Tada: pada s porukom "Nedovoljno bodova za ovu nagradu", a balanceOf(C) == 20.
+### K46. Spaljivanje bodova smije samo modul (F19)
+- **Zadano:** modul je M, član C ima 20 bodova, totalSupply == T.
+- **Kada:** M pozove `burnForReward(C, 10)`.
+- **Tada:** balanceOf(C) == 10, totalSupply == T − 10.
+- **Kada:** vlasnik, administrator ili član pozove `burnForReward(C, 10)`.
+- **Tada:** pada s porukom `"Samo modul smije trositi bodove"`, a balanceOf(C) i totalSupply ostaju nepromijenjeni.
+- **Zadano:** modul nije postavljen.
+- **Kada:** bilo tko pozove `burnForReward(C, 10)`.
+- **Tada:** pada s porukom `"Samo modul smije trositi bodove"`.
+- **Kada:** M pozove `burnForReward(C, 0)`.
+- **Tada:** pada s porukom `"Kolicina mora biti veca od nule"`.
+- **Kada:** M pozove `burnForReward(C, 30)` dok C ima 20 bodova.
+- **Tada:** pada s porukom `"Nedovoljno bodova za ovu nagradu"`, a balanceOf(C) == 20.
 
-**K47. Ponovna aktivacija nagrade (F7)**
-- Zadano: nagrada R je deaktivirana, ima zalihu, a član ima dovoljno bodova.
-- Kada: vlasnik pozove `updateReward(R, 0, 0, 1)`.
-- Tada: getReward(R).active == true, a zamjena (F12) za R uspijeva.
-- Zadano: nagrada R je deaktivirana.
-- Kada: vlasnik pozove `updateReward(R, 0, 50, 0)` (samo doda zalihu).
-- Tada: zaliha je veća za 50, a getReward(R).active == false (dodavanje zalihe ne aktivira nagradu).
+### K47. Ponovna aktivacija nagrade (F7)
+- **Zadano:** nagrada R je deaktivirana, ima zalihu, a član ima dovoljno bodova.
+- **Kada:** vlasnik pozove `updateReward(R, 0, 0, 1)`.
+- **Tada:** getReward(R).active == true, a zamjena (F12) za R uspijeva.
+- **Zadano:** nagrada R je deaktivirana.
+- **Kada:** vlasnik pozove `updateReward(R, 0, 50, 0)` (samo doda zalihu).
+- **Tada:** zaliha je veća za 50, a getReward(R).active == false (dodavanje zalihe ne aktivira nagradu).
 
-**K48. Nevaljane izmjene nagrade (F7)**
-- Zadano: nagrada R postoji, cijena P, zaliha Z, aktivna.
-- Kada: vlasnik pozove `updateReward(R, 0, 0, 0)`.
-- Tada: pada s porukom "Nema promjene za nagradu", a cijena, zaliha i status ostaju P, Z, aktivna.
-- Kada: vlasnik pozove `updateReward(R, 0, 0, 3)`.
-- Tada: pada s porukom "Nevaljana promjena statusa".
-- Kada: vlasnik pozove `updateReward(R, 0, 0, 1)` za već aktivnu nagradu.
-- Tada: poziv ne pada, a nagrada ostaje aktivna s cijenom P i zalihom Z.
+### K48. Nevaljane izmjene nagrade (F7)
+- **Zadano:** nagrada R postoji, cijena P, zaliha Z, aktivna.
+- **Kada:** vlasnik pozove `updateReward(R, 0, 0, 0)`.
+- **Tada:** pada s porukom `"Nema promjene za nagradu"`, a cijena, zaliha i status ostaju P, Z, aktivna.
+- **Kada:** vlasnik pozove `updateReward(R, 0, 0, 3)`.
+- **Tada:** pada s porukom `"Nevaljana promjena statusa"`.
+- **Kada:** vlasnik pozove `updateReward(R, 0, 0, 1)` za već aktivnu nagradu.
+- **Tada:** poziv ne pada, a nagrada ostaje aktivna s cijenom P i zalihom Z.
 
-**K49. Administrator ne smije predložiti sam sebe za vlasnika (F8)**
-- Zadano: A je administrator, prijenos nije u tijeku.
-- Kada: A pozove `initiateOwnershipTransfer(A)`.
-- Tada: pada s porukom "Novi vlasnik ne moze biti pozivatelj", a prijenos nije pokrenut (vlasnik i dalje smije dodavati administratore).
+### K49. Administrator ne smije predložiti sam sebe za vlasnika (F8)
+- **Zadano:** A je administrator, prijenos nije u tijeku.
+- **Kada:** A pozove `initiateOwnershipTransfer(A)`.
+- **Tada:** pada s porukom `"Novi vlasnik ne moze biti pozivatelj"`, a prijenos nije pokrenut (vlasnik i dalje smije dodavati administratore).
 
-**K50. Događaji modula (F6, F7, F12, F14)**
-- Kada: vlasnik doda nagradu "Kava" s cijenom 20, zalihom 5, isMembership false.
-- Tada: emitiran je `RewardAdded(0, "Kava", 20, 5, false)`.
-- Kada: vlasnik pozove `updateReward(0, 15, 2, 2)`.
-- Tada: emitiran je `RewardUpdated(0, 15, 7, false)`.
-- Kada: član C zamijeni bodove za aktivnu nagradu R i dobije kod 1.
-- Tada: emitiran je `RewardRedeemed(C, 1, R)`.
-- Kada: administrator A zabilježi istek kupnje s kodom 1.
-- Tada: emitiran je `PurchaseExpired(1, C, A)`.
+### K50. Događaji modula (F6, F7, F12, F14)
+- **Zadano:** modul je upravo objavljen, rewardCount == 0.
+- **Kada:** vlasnik doda nagradu "Kava" s cijenom 20, zalihom 5, isMembership false.
+- **Tada:** emitiran je `RewardAdded(0, "Kava", 20, 5, false)`.
+- **Kada:** vlasnik pozove `updateReward(0, 15, 2, 2)`.
+- **Tada:** emitiran je `RewardUpdated(0, 15, 7, false)`.
+- **Zadano:** još nema nijedne kupnje, nagrada R je aktivna i na zalihi, a član C ima dovoljno bodova za nju.
+- **Kada:** član C zamijeni bodove za nagradu R i dobije kod 1.
+- **Tada:** emitiran je `RewardRedeemed(C, 1, R)`.
+- **Zadano:** kupnja s kodom 1 ima status kupljena i od kupnje je prošlo 30 dana.
+- **Kada:** administrator A zabilježi istek kupnje s kodom 1.
+- **Tada:** emitiran je `PurchaseExpired(1, C, A)`.
+
+---
 
 ## Izvan opsega
 
@@ -753,6 +792,8 @@ Samo oni iz specifikacije, uz standardne ERC-20 događaje i OpenZeppelinov `Owne
 - Provjera adrese tokena u konstruktoru modula. Prihvaćeni rizik: modul objavljen s pogrešnom adresom tokena ne radi i objavljuje se ponovno.
 - Bilo koje funkcionalnosti koje nisu navedene u ovoj specifikaciji.
 
+---
+
 ## Otvorena pitanja
 
 1. **(O1)** ~~Smije li vlasnik pokrenuti prijenos vlasništva (F8) i označavati preuzimanje (F13)?~~ **Riješeno:** vlasnik smije pokrenuti prijenos (F8) i označavati preuzimanje (F13), jer ponekad i sam radi na recepciji.
@@ -769,15 +810,17 @@ Samo oni iz specifikacije, uz standardne ERC-20 događaje i OpenZeppelinov `Owne
 12. **(O12)** ~~Smije li administrator pokrenuti prijenos vlasništva na vlastitu adresu?~~ **Riješeno:** ne, "Novi vlasnik ne moze biti pozivatelj" (K49).
 13. **(O13)** ~~Je li modul dio ugovora tokena ili poseban ugovor?~~ **Riješeno:** poseban ugovor, prema uputama kolegija; vlasnik ga u tokenu postavlja samo jednom (F18), a samo modul smije spaljivati bodove (F19).
 
+---
+
 ## Izmjene u odnosu na prethodnu verziju
 
-- Dodan odjeljak "Sučelje ugovora": imena i potpisi funkcija, tipovi, parametri događaja, nasljeđivanje `IERC20Metadata`, jedan ugovor za token i modul.
+- Dodan odjeljak "Sučelje ugovora": imena i potpisi funkcija, tipovi, parametri događaja, nasljeđivanje `IERC20Metadata`, jedan ugovor za token i modul. *(Zamijenjeno u etapi 4, O13: modul je poseban ugovor `GymPointsModul`.)*
 - F3: određen potpis `burn(uint256 amount)`.
-- F7: ulaz je uvijek cijena, količina i oznaka deaktivacije, a 0 / 0 / `false` znači "bez promjene". Uklonjena je provjera "nova cijena je 0" i poruka "Cijena mora biti veca od nule" za F7.
+- F7: ulaz je uvijek cijena, količina i oznaka deaktivacije, a 0 / 0 / `false` znači "bez promjene". Uklonjena je provjera "nova cijena je 0" i poruka "Cijena mora biti veca od nule" za F7. *(Zamijenjeno u etapi 4: oznaka deaktivacije postala je `uint8 statusChange` (0 bez promjene, 1 aktiviraj, 2 deaktiviraj), a "bez promjene" je 0 / 0 / 0.)*
 - K25: cijena 0 pada samo za F6; za F7 ne pada i znači "bez promjene cijene".
 - F12: vraća kod kupnje.
 - O4 riješeno (UTC). Dodana otvorena pitanja O10 i O11.
-- Izvan opsega: dopušteni standardni ERC-20 čitači, `owner()` i `isAdmin()`; izričito isključen događaj za F12.
+- Izvan opsega: dopušteni standardni ERC-20 čitači, `owner()` i `isAdmin()`; izričito isključen događaj za F12. *(Zamijenjeno, O11: F12 emitira događaj `RewardRedeemed`.)*
 - Dodan K36 (čitanje podataka, F15, uključujući naziv, oznaku i decimale tokena) i popunjena tablica sljedivosti.
 
 ### Etapa 3, token (odluke O1, O2, O3, O5, O6, O7, O8)
@@ -800,6 +843,8 @@ Samo oni iz specifikacije, uz standardne ERC-20 događaje i OpenZeppelinov `Owne
 - F15: `getReward` i `getPurchase` padaju za nepostojeću nagradu ili kod ("Nagrada ne postoji", "Kod ne postoji").
 - Izvan opsega: zamjena modula i provjera adrese tokena u konstruktoru modula zapisane su kao prihvaćeni rizik.
 - Izmijenjeni K14, K16, K25, K36; dodani K44–K50.
+
+---
 
 ## Sljedivost
 
@@ -834,7 +879,7 @@ Testovi su u mapi `test/`; ime svakog testa počinje oznakom kriterija. Pokretan
 | Kriterij | Test(ovi) |
 |---|---|
 | K1 | `GymPoints.ts` → K1: administrator izda clanu bodove, stanje je 10, totalSupply +10, emitiran PointsIssued |
-| K2 | `GymPoints.ts` → K2: drugo izdavanje istom clanu istog dana pada, stanje ostaje 10<br>`GymPoints.ts` → K2: idući dan (UTC) izdavanje opet uspijeva |
+| K2 | `GymPoints.ts` → K2: drugo izdavanje istom clanu istog dana pada, stanje ostaje 10<br>`GymPoints.ts` → K2: idući dan (UTC) izdavanje opet uspijeva<br>`GymPoints.ts` → K2: granica dana u ponoc UTC (23:59:59 pada, 00:00:00 uspijeva) |
 | K3 | `GymPoints.ts` → K3: racun bez ovlasti ne moze izdati bodove |
 | K4 | `GymPoints.ts` → K4: transfer, transferFrom i approve uvijek padaju, stanja ostaju ista |
 | K5 | `GymPoints.ts` → K5: izravno spaljivanje (burn) uvijek pada |

@@ -282,8 +282,10 @@ describe("GymPointsModul (nagradna trgovina)", function () {
       const preuzeta = (await kupi(clan, id)).kod;
       await modul.connect(admin).markCollected(preuzeta, clan.address);
       const poruka = "Kupnja nije istekla ili je vec obradena";
+      const Z = (await modul.getReward(id)).stock;
 
       await expect(modul.connect(admin).recordExpiry(preuzeta)).to.be.revertedWith(poruka);
+      expect((await modul.getReward(id)).stock).to.equal(Z);
 
       const mlada = (await kupi(clan, id)).kod;
       await time.increase(29 * DAY);

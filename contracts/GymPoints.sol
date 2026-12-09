@@ -305,28 +305,33 @@ contract GymPoints is ERC20, Ownable, IGymPointsToken {
     // Interne pomoćne funkcije
     // ------------------------------------------------------------------
 
+    // F1, F16 — K1, K3, K38, K39
     function _isOwnerOrAdmin(address account) private view returns (bool) {
         return account == owner() || _admins[account];
     }
 
+    // F4, F5, F8, F9, F10, F11 — K23, K27, K29, K32, K33, K34, K35
     /// Prijenos je u tijeku od pokretanja do prihvaćanja, otkazivanja ili isteka;
     /// točan trenutak isteka (pokretanje + 7 dana) već je "poslije" roka.
     function _transferInProgress() private view returns (bool) {
         return _transferActive && block.timestamp < _transferStartedAt + TRANSFER_DURATION;
     }
 
+    // F10, F11 — K26, K29
     function _endTransfer() private {
         _transferActive = false;
         _pendingOwner = address(0);
         _approvalCount = 0;
     }
 
+    // F4, F10 — K26, K42, K43
     function _addAdmin(address admin) private {
         _admins[admin] = true;
         _adminCount += 1;
         emit AdminAdded(admin);
     }
 
+    // F5, F10 — K26, K31, K43
     function _removeAdmin(address admin) private {
         _admins[admin] = false;
         _adminCount -= 1;
